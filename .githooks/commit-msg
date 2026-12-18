@@ -1,0 +1,10 @@
+#!/bin/sh
+# Stops a commit whose message holds a banned word, an em dash or an en dash.
+# Turn the hooks on once per clone: git config core.hooksPath .githooks
+for py in python3 python; do
+  if "$py" -c "import sys; sys.exit(sys.version_info < (3, 9))" >/dev/null 2>&1; then
+    exec "$py" scripts/check_banned_terms.py --message "$1"
+  fi
+done
+echo "commit-msg: Python 3.9 or later not found, so the banned-word check cannot run." >&2
+exit 1

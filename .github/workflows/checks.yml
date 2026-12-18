@@ -1,0 +1,50 @@
+# Runs the banned-word check on every pull request and every push to main.
+# The private word list comes from the BANNED_TERMS repository secret. Findings
+# name only the file and line, never the word. Each check runs even when an
+# earlier one fails, so one run shows every finding.
+name: checks
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  banned-words:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Test the checker itself
+        run: python3 -m unittest discover -s scripts -v
+
+      - name: Check every tracked file
+        if: ${{ !cancelled() }}
+        env:
+          BANNED_TERMS: ${{ secrets.BANNED_TERMS }}
+        run: python3 scripts/check_banned_terms.py --all
+
+      - name: Check commit messages
+        if: ${{ !cancelled() }}
+        env:
+          BANNED_TERMS: ${{ secrets.BANNED_TERMS }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: python3 scripts/check_banned_terms.py --commits "$BASE" "$HEAD"
+
+      - name: Check the pull request title and description
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        env:
+          BANNED_TERMS: ${{ secrets.BANNED_TERMS }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: printf '%s\n\n%s\n' "$PR_TITLE" "$PR_BODY" | python3 scripts/check_banned_terms.py --stdin "pull request"

@@ -1,0 +1,30 @@
+# Agentic chatbot
+
+An AI data analyst you can chat with. Ask a business question about a fictional music-streaming company, and the agent makes a plan, writes and runs SQL on a sample data warehouse, and answers with numbers, a table and a chart, showing each step live as it works. Other AI apps can use the same agent through MCP (Model Context Protocol, the standard way AI apps call outside tools).
+
+**Status:** planning. Nothing is built or deployed yet.
+
+## Planned stack (Release 1)
+
+| Part | Technology |
+|---|---|
+| Chat app | React, TypeScript and assistant-ui, served as a static site |
+| Backend | Python and FastAPI on Google Cloud Run |
+| Agent | Claude Haiku 5.5 through the Claude Agent SDK |
+| Chat memory | Agent SDK sessions, saved in Postgres on Neon |
+| App records | Firestore |
+| Demo data | BigQuery: 23 connected tables of synthetic data |
+| Live steps | AG-UI events over server-sent events |
+| Other AI apps | An MCP server on the same backend |
+
+## Working on this repo
+
+Turn on the git hooks once after cloning:
+
+    git config core.hooksPath .githooks
+
+The hooks and CI run `scripts/check_banned_terms.py`. It fails on em dashes, en dashes and any word from a private list kept outside the repository; CI reads the list from a repository secret. Every change arrives as a pull request that must pass CI before it merges.
+
+## License
+
+MIT: see [LICENSE](LICENSE).
