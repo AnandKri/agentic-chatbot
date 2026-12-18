@@ -4,6 +4,13 @@ An AI data analyst you can chat with. Ask a business question about a fictional 
 
 **Status:** planning. Nothing is built or deployed yet.
 
+## Docs
+
+- [Release 1 plan](docs/PLAN.md): what we are building and every main decision.
+- [Architecture diagrams](docs/architecture.html): the system, its building blocks and one question step by step. Download the file and open it in a browser.
+- [Requirements and costs](docs/requirements.html): every account, setting and payment needed to go live, and who does each step. Also an HTML file to open in a browser.
+- [Decision records](docs/decisions/): one page per big decision.
+
 ## Planned stack (Release 1)
 
 | Part | Technology |
