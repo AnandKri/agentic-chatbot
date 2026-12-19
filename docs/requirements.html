@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Agentic chatbot requirements and costs</title>
-<meta name="claude:search" content="Setup checklist and cost sheet for a demo AI data-analyst chatbot: every account, setting and payment needed to go live on Anthropic, Google Cloud, Neon, GitHub and Render, who does each step, the free-tier limits it relies on, and how the API key and database password are created and stored. Tables with source links, like a project requirements document.">
+<meta name="claude:search" content="Setup checklist and cost sheet for a demo AI data-analyst chatbot: every account, setting and payment needed to go live on Anthropic, Google Cloud, Neon, GitHub and Render, who does each step, the free-tier limits it relies on, how the API keys and the database password are created and stored, and what the evals in CI cost. Tables with source links, like a project requirements document.">
 <style>
 :root{
   color-scheme:light dark;
@@ -69,7 +69,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 24px 40px;font-size:13px;color:v
     <a href="#google">Google Cloud</a>
     <a href="#neon">Neon</a>
     <a href="#github">GitHub</a>
-    <a href="#render">Render and DNS</a>
+    <a href="#render">Hosting and DNS</a>
     <a href="#secrets">Keys and secrets</a>
     <a href="#limits">Free-tier limits</a>
     <a href="#costs">Costs</a>
@@ -80,12 +80,13 @@ footer{max-width:1100px;margin:0 auto;padding:0 24px 40px;font-size:13px;color:v
 <main>
 
 <section id="summary">
-  <h2>You pay $5 once; the expected monthly cost is ₹0</h2>
-  <p>Release 1 runs inside free tiers. The only payment is a one-time $5 Claude API credit. Google Cloud needs a card on file but should charge nothing at demo traffic, and Neon needs no card at all. Hard limits stop spending before it grows: the Claude credit balance, a Claude monthly spend limit, a Cloud Run spend cap and the app's own daily question limits.</p>
+  <h2>$5 to start, ₹0 a month for the services, and Claude credit for evals</h2>
+  <p>Release 1 runs inside free tiers. The only payments are for Claude API credit: $5 to start, then top-ups by hand once the evals (automatic tests of the agent's behavior) run in CI. Google Cloud needs a card on file but should charge nothing at demo traffic, and Neon needs no card at all. Hard limits stop spending before it grows: the Claude credit balance, Claude spend limits, a Cloud Run spend cap and the app's own daily question limits.</p>
   <div class="figs">
-    <div class="fig"><b>$5</b><span>one-time Claude credit, plus any tax (about ₹450)</span></div>
-    <div class="fig"><b>₹0</b><span>expected per month at demo traffic</span></div>
-    <div class="fig"><b>about $3</b><span>per month on Google only if the 200-question daily cap is hit every day (estimate)</span></div>
+    <div class="fig"><b>$5</b><span>Claude credit to start, plus any tax (about ₹450)</span></div>
+    <div class="fig"><b>₹0</b><span>a month expected for Google Cloud, Neon, GitHub and hosting at demo traffic</span></div>
+    <div class="fig"><b>about $4-7</b><span>of Claude credit a month for evals during the build, with the recommended judge (estimate)</span></div>
+    <div class="fig"><b>about $3</b><span>a month on Google only if the 200-question daily cap is hit every day (estimate)</span></div>
     <div class="fig"><b>about 1 hour</b><span>of your time in total, mostly sign-ups (estimate)</span></div>
   </div>
   <p class="small muted">Labels used below: <span class="who you">You</span> a step only you can do (an account, a payment, a password). <span class="who me">Claude</span> a step Claude does from this computer after your one-time sign-in to that service's command-line tool. Amounts in rupees assume ₹90 per US dollar.</p>
@@ -97,26 +98,28 @@ footer{max-width:1100px;margin:0 auto;padding:0 24px 40px;font-size:13px;color:v
   <table class="stack">
     <thead><tr><th>Account</th><th>What it is for</th><th>Payment</th><th>Who</th><th>Time</th></tr></thead>
     <tbody>
-      <tr><td>Claude Console (Anthropic)</td><td>The Claude API key the agent uses</td><td>Card, $5 credit purchase</td><td><span class="who you">You</span></td><td>10 min</td></tr>
+      <tr><td>Claude Console (Anthropic)</td><td>The Claude API keys: the live agent's, this computer's, and the evals' own</td><td>Card: $5 credit to start, top-ups by hand later</td><td><span class="who you">You</span></td><td>15 min</td></tr>
       <tr><td>Google Cloud</td><td>Backend (Cloud Run), Firestore, BigQuery, Secret Manager, logs</td><td>Card on a billing account; no charge expected</td><td><span class="who you">You</span> then <span class="who me">Claude</span></td><td>20 min</td></tr>
       <tr><td>Neon</td><td>Postgres database for chat transcripts</td><td>None, no card</td><td><span class="who you">You</span></td><td>5 min</td></tr>
       <tr><td>GitHub (you have it)</td><td>Public repo, checks on every change, deploys</td><td>None</td><td><span class="who you">You</span> sign in once, then <span class="who me">Claude</span></td><td>2 min</td></tr>
-      <tr><td>Render and your DNS (you have them)</td><td>The chat app at a subdomain of anandkrishna.in</td><td>None expected (see Render below)</td><td><span class="who you">You</span></td><td>10 min, later</td></tr>
+      <tr><td>Render or GitHub Pages, and your DNS at Bluehost (you have them)</td><td>The chat app at a subdomain of anandkrishna.in</td><td>None expected (see Hosting below)</td><td><span class="who you">You</span></td><td>10 min, later</td></tr>
     </tbody>
   </table>
   </div>
-  <p class="small muted">Times are estimates. The Render and DNS step happens near the end of the build, when there is a chat app to publish.</p>
+  <p class="small muted">Times are estimates. The hosting and DNS step happens near the end of the build, when there is a chat app to publish.</p>
 </section>
 
 <section id="anthropic">
-  <h2>Anthropic: buy the credit, cap the spend, create the key</h2>
+  <h2>Anthropic: buy the credit, cap the spend, create the keys</h2>
   <p>The Claude Console at <a href="https://platform.claude.com">platform.claude.com</a> is separate from your claude.ai subscription. Products built on the Claude Agent SDK must use an API key from it, not a claude.ai login.</p>
   <ol class="steps">
     <li><span class="who you">You</span> Sign in to the Claude Console.</li>
-    <li><span class="who you">You</span> On the Billing page, buy $5 of credits. Leave auto-reload off: do not click "Set up auto-reload". When the balance reaches zero, API calls stop and the app shows "demo budget used up". Credits expire one year after purchase and are non-refundable.</li>
-    <li><span class="who you">You</span> Under <a href="https://platform.claude.com/spending/spend-limits">Spend limits</a>, set the organization's monthly spend limit to $5. This is a second guard: requests over it are refused until the next month.</li>
+    <li><span class="who you">You</span> On the Billing page, buy $5 of credits. Leave auto-reload off: do not click "Set up auto-reload". When the balance reaches zero, API calls stop and the app shows "demo budget used up". Credits expire one year after purchase and are non-refundable. Once the evals run in CI (build step 4), top up by hand when the balance runs low.</li>
+    <li><span class="who you">You</span> Under <a href="https://platform.claude.com/spending/spend-limits">Spend limits</a>, set the organization's monthly spend limit to $10, enough for demo questions and evals. Requests over it are refused until the next month; the credit balance is still the hard stop.</li>
+    <li><span class="who you">You</span> Create a workspace named <code>agentic-chatbot-ci</code> and give it a spend limit of $6. A workspace's limits sit inside the organization's, so eval spending stops at $6.</li>
     <li><span class="who you">You</span> Under API keys, create a key named <code>agentic-chatbot-prod</code>. Paste it straight into Google Secret Manager (Google Cloud step 8). Never paste it into chat, code, a file in the repo or a Windows environment variable.</li>
-    <li><span class="who you">You</span> For running the app on this computer, create a second key, <code>agentic-chatbot-dev</code>, and put it only in the project's <code>.env</code> file, which git ignores. Two keys let you delete one without breaking the other.</li>
+    <li><span class="who you">You</span> For running the app on this computer, create a second key, <code>agentic-chatbot-dev</code>, and put it only in the project's <code>.env</code> file, which git ignores.</li>
+    <li><span class="who you">You</span> When the evals are ready, create a third key, <code>agentic-chatbot-ci</code>, inside the <code>agentic-chatbot-ci</code> workspace, and paste it into GitHub as a repository secret (GitHub step 3). Separate keys let you delete one without breaking the others.</li>
   </ol>
   <div class="note"><b>Why not a Windows environment variable:</b> Claude Code reads <code>ANTHROPIC_API_KEY</code> from your environment. In interactive sessions it uses the key once you approve it, and in <code>claude -p</code> runs it always uses it. Either way, your Claude Code work would be billed to this $5 credit instead of your subscription. The <code>.env</code> file is read only by our app's own code.</div>
 </section>
@@ -130,9 +133,9 @@ footer{max-width:1100px;margin:0 auto;padding:0 24px 40px;font-size:13px;color:v
     <li><span class="who you">You</span> In Billing, Budgets and alerts, create a budget of ₹500 a month for the project. It emails you at 50%, 90% and 100%. An alert does not stop spending on its own.</li>
     <li><span class="who you">You</span> Create a second budget of ₹500 a month as a spend cap for Cloud Run in this project. If Cloud Run's cost reaches it, new Cloud Run usage pauses until the next month; no data is deleted. Cloud Run is our largest possible cost, and spend caps work only for a few services (Cloud Run is one).</li>
     <li><span class="who you">You</span> Install the <a href="https://docs.cloud.google.com/sdk/docs/install">Google Cloud CLI</a> and run <code>gcloud auth login</code> once in VS Code's terminal.</li>
-    <li><span class="who me">Claude</span> Turn on the needed APIs. Create the Firestore database (us-central1), the BigQuery dataset (us-central1), an Artifact Registry repository for server images that keeps only the newest 2, and two service accounts: one the server runs as, one that GitHub Actions deploys with. Give each only the permissions it needs.</li>
+    <li><span class="who me">Claude</span> Turn on the needed APIs. Create the Firestore database (us-central1), the BigQuery dataset (us-central1), an Artifact Registry repository for server images that keeps only the newest 2, and three service accounts: one the server runs as, one that GitHub Actions deploys with, and a read-only one the eval job uses to query the demo data. Give each only the permissions it needs.</li>
     <li><span class="who you">You</span> In Secret Manager, create two secrets and paste their values: <code>anthropic-api-key</code> (the prod key) and <code>database-url</code> (the Neon connection string). <span class="who me">Claude</span> lets only the server's service account read them.</li>
-    <li><span class="who me">Claude</span> Connect GitHub Actions to Google with Workload Identity Federation: the deploy job gets short-lived Google credentials, so no Google key is ever created or stored in GitHub.</li>
+    <li><span class="who me">Claude</span> Connect GitHub Actions to Google with Workload Identity Federation: the deploy job and the eval job get short-lived Google credentials, so no Google key is ever created or stored in GitHub.</li>
   </ol>
   <p class="small muted">Location: us-central1 (Iowa) for every Google service, the lowest price tier.</p>
 </section>
@@ -142,7 +145,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 24px 40px;font-size:13px;color:v
   <ol class="steps">
     <li><span class="who you">You</span> Sign up at <a href="https://neon.com">neon.com</a>. No card is needed; the Free plan is permanent, not a trial.</li>
     <li><span class="who you">You</span> Create a project named <code>agentic-chatbot</code> in the region AWS US East 2 (Ohio), the nearest to Google's Iowa region.</li>
-    <li><span class="who you">You</span> Open the project's Connect dialog and copy the connection string. It contains the database password, so paste it only into the <code>database-url</code> secret (Google Cloud step 8) and into the local <code>.env</code> file.</li>
+    <li><span class="who you">You</span> Open the project's Connect dialog and copy the connection string. It contains the database password. Put it in the local <code>.env</code> file as one line: <code>DATABASE_URL=</code> followed by the string, with no spaces or quotes. Later, at Google Cloud step 8, paste the same string into the <code>database-url</code> secret for the live server. Nowhere else.</li>
   </ol>
   <p>Tests never touch this database: on every change, GitHub Actions starts a throwaway Postgres for Anthropic's session-store test suite.</p>
 </section>
@@ -152,18 +155,26 @@ footer{max-width:1100px;margin:0 auto;padding:0 24px 40px;font-size:13px;color:v
   <ol class="steps">
     <li><span class="who you">You</span> Sign in once with GitHub's command-line tool: <code>gh auth login --web</code>.</li>
     <li><span class="who me">Claude</span> Create the public repo, push, store the private word list as the <code>BANNED_TERMS</code> secret, and protect <code>main</code>: changes only through pull requests that pass the checks, and the rule applies to admins too.</li>
-    <li><span class="who me">Claude</span> Later in the build: add the Google project and service-account names as repository variables (they are not secrets), for the deploy job.</li>
+    <li><span class="who you">You</span> When the evals are ready: in the repo's Settings, under Secrets and variables, Actions, add a repository secret named <code>ANTHROPIC_API_KEY</code> and paste the <code>agentic-chatbot-ci</code> key. GitHub does not pass secrets to workflows started by pull requests from forked repositories, so a stranger's pull request cannot spend it.</li>
+    <li><span class="who me">Claude</span> Later in the build: add the Google project and service-account names as repository variables (they are not secrets), for the deploy and eval jobs.</li>
     <li><span class="who you">You</span> Review and merge every pull request. Claude never merges.</li>
   </ol>
 </section>
 
 <section id="render">
-  <h2>Render and DNS: the chat app at a subdomain</h2>
+  <h2>Hosting and DNS: the chat app at a subdomain</h2>
+  <p>This step comes near the end of the build, once the chat app exists. The DNS for anandkrishna.in is managed at Bluehost (its name servers are Bluehost's), so the new record goes there, even though your site itself is hosted on Render.</p>
+  <h3>If Render</h3>
   <ol class="steps">
-    <li><span class="who you">You</span> In Render, create a static site from this repo. Claude gives the exact settings (folder, build command, output folder) when the chat app exists.</li>
-    <li><span class="who you">You</span> Add the custom domain, for example <code>agent.anandkrishna.in</code>, then add the DNS record Render shows at your DNS provider (for a subdomain, a CNAME to the site's onrender.com address) and click Verify. Render issues and renews the HTTPS certificate itself.</li>
+    <li><span class="who you">You</span> In Render, create a static site from this repo. Claude gives the exact settings (folder, build command, output folder).</li>
+    <li><span class="who you">You</span> Add the custom domain, for example <code>agent.anandkrishna.in</code>. In Bluehost's DNS settings for anandkrishna.in, add the record Render shows (for a subdomain, a CNAME to the site's onrender.com address), then click Verify in Render. Render issues and renews the HTTPS certificate itself.</li>
   </ol>
-  <div class="note"><b>Check first:</b> Render's free Hobby workspace includes 2 custom domains; each extra one costs $0.25 a month (about ₹23). If anandkrishna.in and www.anandkrishna.in already use both, the subdomain adds that cost. GitHub Pages is a free alternative for the chat app.</div>
+  <h3>If GitHub Pages</h3>
+  <ol class="steps">
+    <li><span class="who me">Claude</span> Add a GitHub Actions workflow that builds the chat app and publishes it to GitHub Pages.</li>
+    <li><span class="who you">You</span> In the repo's Settings, under Pages, enter the custom domain. In Bluehost's DNS settings, add a CNAME record for the subdomain that points to <code>anandkri.github.io</code>.</li>
+  </ol>
+  <div class="note"><b>Cost check:</b> Render's free Hobby workspace includes 2 custom domains, then $0.25 per domain a month (about ₹23). When you add a root domain, Render adds its www subdomain automatically; Render's docs do not say whether that counts as one domain or two. If anandkrishna.in and www.anandkrishna.in already count as two, the subdomain costs $0.25 a month on Render, or $0 on GitHub Pages.</div>
 </section>
 
 <section id="secrets">
@@ -174,8 +185,9 @@ footer{max-width:1100px;margin:0 auto;padding:0 24px 40px;font-size:13px;color:v
     <tbody>
       <tr><td>Claude API key, prod</td><td><span class="who you">You</span> in the Claude Console</td><td>Secret Manager: <code>anthropic-api-key</code></td><td>The server's service account, when a server copy starts</td><td>Code, repo, chat, logs, Windows environment variables</td></tr>
       <tr><td>Claude API key, dev</td><td><span class="who you">You</span> in the Claude Console</td><td>The project's <code>.env</code> file, ignored by git</td><td>The app's own code on this computer</td><td>Repo, chat, Windows environment variables</td></tr>
-      <tr><td>Database connection string, with its password</td><td>Neon, when you create the project</td><td>Secret Manager: <code>database-url</code>, and <code>.env</code></td><td>The server's service account</td><td>Code, repo, chat, logs</td></tr>
-      <tr><td>Google access for deploys</td><td>No key exists</td><td>Nowhere: Workload Identity Federation issues short-lived credentials per run</td><td>The deploy job only</td><td>Anywhere: no key file is ever downloaded</td></tr>
+      <tr><td>Claude API key, CI (evals)</td><td><span class="who you">You</span> in the Claude Console, inside the <code>agentic-chatbot-ci</code> workspace</td><td>GitHub repository secret <code>ANTHROPIC_API_KEY</code></td><td>The eval job in GitHub Actions; never pull requests from forks</td><td>Code, repo, chat, logs, Windows environment variables</td></tr>
+      <tr><td>Database connection string, with its password</td><td>Neon, when you create the project</td><td>Now: <code>.env</code>, as <code>DATABASE_URL=...</code>. Later (Google Cloud step 8): the Secret Manager secret <code>database-url</code>, for the live server</td><td>Our app on this computer; the server's service account</td><td>Code, repo, chat, logs</td></tr>
+      <tr><td>Google access for deploys and evals</td><td>No key exists</td><td>Nowhere: Workload Identity Federation issues short-lived credentials per run</td><td>The deploy job and the eval job only</td><td>Anywhere: no key file is ever downloaded</td></tr>
       <tr><td>Private word list</td><td><span class="who you">You</span> and Claude</td><td>A local file outside the repo, and the <code>BANNED_TERMS</code> GitHub secret</td><td>The git hooks and the CI check</td><td>The repo, logs, chat</td></tr>
     </tbody>
   </table>
@@ -194,38 +206,41 @@ footer{max-width:1100px;margin:0 auto;padding:0 24px 40px;font-size:13px;color:v
       <tr><td>BigQuery</td><td>10 GiB stored, 1 TiB of queries</td><td>Free size estimate before every query; per-query and daily byte caps</td></tr>
       <tr><td>Secret Manager</td><td>6 active secret versions, 10,000 access operations</td><td>2 secrets, read once per server start</td></tr>
       <tr><td>Artifact Registry</td><td>0.5 GB stored</td><td>Keep only the newest 2 images</td></tr>
-      <tr><td>Cloud Logging</td><td>50 GiB of logs per project</td><td>Short log lines; no full prompts logged</td></tr>
+      <tr><td>Cloud Logging</td><td>50 GiB of logs per project, kept 30 days at no charge; SQL queries from the Log Analytics page have no charge</td><td>Short log lines; no question or answer text logged</td></tr>
+      <tr><td>Cloud Monitoring</td><td>150 MiB of chargeable metrics per billing account</td><td>A few log-based metrics for the dashboard</td></tr>
       <tr><td>Neon Free plan</td><td>1 GB storage and 100 compute-hours per project; 5 GB outbound data per project; sleeps after 5 idle minutes</td><td>30-day transcript clean-up. At a limit, compute pauses until next month; data is never deleted</td></tr>
-      <tr><td>GitHub Actions</td><td>Standard runners are free for public repos</td><td>None needed</td></tr>
+      <tr><td>GitHub Actions</td><td>Standard runners are free for public repos</td><td>Evals run only when the agent changes, weekly, or on demand</td></tr>
       <tr><td>Render Hobby</td><td>$0 workspace, 2 custom domains, 5 GB of outbound data</td><td>A small static bundle</td></tr>
+      <tr><td>GitHub Pages, if chosen</td><td>Sites up to 1 GB; a soft limit of 100 GB of bandwidth a month</td><td>A small static bundle</td></tr>
     </tbody>
   </table>
   </div>
 </section>
 
 <section id="costs">
-  <h2>Costs: $5 once, then ₹0 expected</h2>
+  <h2>Costs: $5 to start, ₹0 for the services, Claude credit for evals</h2>
   <div class="scroll">
   <table class="stack">
     <thead><tr><th>Item</th><th>One-time</th><th>Monthly, expected</th><th>Monthly, worst case</th></tr></thead>
     <tbody>
-      <tr><td>Claude API credit</td><td>$5 plus any tax</td><td>$0: questions draw down the credit, about $0.004-0.007 each (estimate)</td><td>$0 more: at the 200-question daily cap the credit lasts about 4 days, then the app shows "demo budget used up"</td></tr>
+      <tr><td>Claude API credit: demo questions</td><td>$5 plus any tax</td><td>$0 more: questions draw down the credit, about $0.004-0.007 each (estimate)</td><td>$0 more: at the 200-question daily cap the credit lasts about 4 days, then the app shows "demo budget used up"</td></tr>
+      <tr><td>Claude API credit: evals in CI</td><td>$0</td><td>About $4-7 during the build and about $2-4 after launch, with Claude Sonnet 5.5 as the judge; about $1.50-2.50 and $1-1.50 with Claude Haiku 5.5 (estimates)</td><td>Capped by the evals workspace's $6 spend limit</td></tr>
       <tr><td>Google Cloud</td><td>$0</td><td>$0</td><td>About $3 if the daily cap is hit every day (estimate), and never above the ₹500 Cloud Run spend cap for Cloud Run itself</td></tr>
       <tr><td>Neon</td><td>$0</td><td>$0</td><td>$0: the Free plan pauses instead of billing</td></tr>
-      <tr><td>Render, GitHub, your domain</td><td>$0</td><td>$0</td><td>$0.25 only if a third Render custom domain is needed</td></tr>
-      <tr class="total"><td>Total</td><td>$5 plus any tax (about ₹450)</td><td>₹0</td><td>About $3.25 (about ₹290)</td></tr>
+      <tr><td>Hosting (Render or GitHub Pages), GitHub, your domain</td><td>$0</td><td>$0</td><td>$0.25 only if Render needs a third custom domain</td></tr>
+      <tr class="total"><td>Total</td><td>$5 plus any tax (about ₹450)</td><td>₹0 for the services, plus about $4-7 (about ₹360-630) of Claude credit for evals during the build</td><td>About $9.25 (about ₹830): Google's $3, the evals' $6 cap and $0.25 for Render</td></tr>
     </tbody>
   </table>
   </div>
-  <p class="small">The $5 buys roughly 700-1,150 questions (estimate: about 50,000 input and 4,000 output tokens per question on Claude Haiku 5.5, at $0.10 and $0.50 per million). Optional, off in Release 1: one server copy kept warm so nobody waits for a wake-up, about $20 a month.</p>
+  <p class="small">$5 is roughly 700-1,150 demo questions (estimate: about 50,000 input and 4,000 output tokens per question on Claude Haiku 5.5, at $0.10 and $0.50 per million). One eval run is about 30 agent answers plus 25 judge calls: about $0.40-0.70 with Claude Sonnet 5.5 as the judge, or $0.15-0.25 with Claude Haiku 5.5 (estimates; the judge is an open question below). Optional, off in Release 1: one server copy kept warm so nobody waits for a wake-up, about $20 a month.</p>
 </section>
 
 <section id="questions">
-  <h2>Three things to check before setup</h2>
+  <h2>Open questions</h2>
   <ol class="steps">
     <li>Have you ever paid for Google Cloud, Google Maps Platform or Firebase? This only decides whether the $300 Free Trial applies; the plan works either way.</li>
-    <li>How many custom domains does your Render workspace already use? Two or more means $0.25 a month for the subdomain, or we use GitHub Pages.</li>
-    <li>Where is the DNS for anandkrishna.in managed? The subdomain needs one record added there.</li>
+    <li>Eval judge: Claude Sonnet 5.5 (recommended: a different model from the agent, as Anthropic advises; about $0.40-0.70 a run) or Claude Haiku 5.5 (about $0.15-0.25 a run).</li>
+    <li>Chat app host: Render ($0.25 a month if the subdomain is a third custom domain) or GitHub Pages ($0). Decided when the chat app exists.</li>
   </ol>
 </section>
 
@@ -234,7 +249,9 @@ footer{max-width:1100px;margin:0 auto;padding:0 24px 40px;font-size:13px;color:v
   <ul class="small">
     <li>Claude API pricing: <a href="https://platform.claude.com/docs/en/about-claude/pricing">platform.claude.com/docs/en/about-claude/pricing</a></li>
     <li>Claude API credits (expiry, refunds, auto-reload, zero balance): <a href="https://support.claude.com/en/articles/8977456-api-credits">support.claude.com/en/articles/8977456-api-credits</a></li>
-    <li>Claude spend limits: <a href="https://platform.claude.com/docs/en/api/rate-limits">platform.claude.com/docs/en/api/rate-limits</a></li>
+    <li>Claude spend limits, including lower limits per workspace: <a href="https://platform.claude.com/docs/en/api/rate-limits">platform.claude.com/docs/en/api/rate-limits</a></li>
+    <li>Claude Console workspaces: <a href="https://platform.claude.com/docs/en/manage-claude/workspaces">platform.claude.com/docs/en/manage-claude/workspaces</a></li>
+    <li>Anthropic on evals and model graders: <a href="https://platform.claude.com/docs/en/test-and-evaluate/develop-tests">platform.claude.com/docs/en/test-and-evaluate/develop-tests</a></li>
     <li>Claude Code and <code>ANTHROPIC_API_KEY</code>: <a href="https://code.claude.com/docs/en/authentication">code.claude.com/docs/en/authentication</a></li>
     <li>Agent SDK and API keys: <a href="https://code.claude.com/docs/en/agent-sdk/overview">code.claude.com/docs/en/agent-sdk/overview</a></li>
     <li>Google Cloud free tier and Free Trial: <a href="https://docs.cloud.google.com/free/docs/free-cloud-features">docs.cloud.google.com/free/docs/free-cloud-features</a></li>
@@ -243,7 +260,10 @@ footer{max-width:1100px;margin:0 auto;padding:0 24px 40px;font-size:13px;color:v
     <li>Keyless deploys from GitHub Actions: <a href="https://github.com/google-github-actions/auth">github.com/google-github-actions/auth</a></li>
     <li>Neon plans and limits: <a href="https://neon.com/pricing">neon.com/pricing</a></li>
     <li>GitHub Actions billing: <a href="https://docs.github.com/en/billing/concepts/product-billing/github-actions">docs.github.com/en/billing/concepts/product-billing/github-actions</a></li>
+    <li>GitHub Actions secrets and forked repositories: <a href="https://docs.github.com/en/actions/security-for-github-actions/security-guides/using-secrets-in-github-actions">docs.github.com/en/actions/security-for-github-actions/security-guides/using-secrets-in-github-actions</a></li>
+    <li>Cloud Logging and Monitoring pricing, Log Analytics: <a href="https://cloud.google.com/stackdriver/pricing">cloud.google.com/stackdriver/pricing</a></li>
     <li>Render plans: <a href="https://render.com/pricing">render.com/pricing</a> and custom domains: <a href="https://render.com/docs/custom-domains">render.com/docs/custom-domains</a></li>
+    <li>GitHub Pages custom domains: <a href="https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site">docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site</a> and limits: <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits">docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits</a></li>
   </ul>
 </section>
 </main>

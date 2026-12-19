@@ -13,7 +13,7 @@ The Claude Agent SDK already has sessions: a follow-up passes `resume` with the 
 
 ## Decision
 
-1. Each chat is one Agent SDK session. Firestore's chat record keeps the session ID; follow-ups pass `resume`.
+1. Each chat is one Agent SDK session, under one ID. The server makes the chat's ID (a random UUID) and passes it to the SDK as the session ID (the `session_id` option), so the page address, the chat record and the transcript store share it. Follow-ups pass `resume`. The chat record also keeps the ID in its own field (`sdk_session_id`), so a later release can point a chat at a new session, such as a fork, without changing the chat's address.
 2. Transcripts are saved through Anthropic's Postgres sample adapter, copied into the repo, with two additions: skip an entry that is already saved (a failed save is retried), and delete transcripts of chats unused for 30 days (the SDK never deletes).
 3. The database is Postgres on Neon's free plan, in AWS US East 2 (Ohio), the nearest Neon region to Cloud Run's us-central1.
 4. Firestore keeps the small app records: users, the chat list, saved query results and daily usage.
@@ -38,7 +38,9 @@ Anthropic publishes sample adapters for Postgres, Redis and S3, and none for Fir
 - Saving is best-effort: if a save fails 3 times, the SDK drops that batch and reports `mirror_error`. Because a run resumed from the store deletes its local copy, that part of the chat has no other copy. We watch for the signal, mark the chat and log it.
 - Neon's free plan sleeps after 5 idle minutes and wakes within a few hundred milliseconds. If a project uses up its 100 compute-hours or 5 GB of outbound data in a month, it pauses until the next month.
 - The SDK changes often, so its version is pinned, and each upgrade must pass the conformance suite.
-- The SDK's default compaction point for Claude Haiku 5.5 is far above 100,000 tokens, where Haiku's price rises 5 times. We set the auto-compact window to 100,000 tokens, the SDK's minimum.
+- The SDK's default compaction point for Claude Haiku 5.5 is far above 100,000 tokens, where Haiku's price rises 5 times. We set the auto-compact window to 100,000 tokens, the SDK's minimum, and start summarizing at 80% of it (`CLAUDE_AUTOCOMPACT_PCT_OVERRIDE`), leaving room for one answer's tool results.
+- The SDK writes each transcript first to a local file on the server copy running the answer. We point it at a temporary folder per answer: the SDK deletes the folder after a resumed answer, and our code deletes it after a new chat's first answer.
+- A chat can later be copied into a new one (the SDK's fork), which keeps the old chat unchanged. Forking with an outside store is not yet described in the Python SDK's docs, so it is tested before Release 2 relies on it.
 
 ## Sources
 

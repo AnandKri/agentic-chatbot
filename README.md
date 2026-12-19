@@ -1,6 +1,6 @@
 # Agentic chatbot
 
-An AI data analyst you can chat with. Ask a business question about a fictional music-streaming company, and the agent makes a plan, writes and runs SQL on a sample data warehouse, and answers with numbers, a table and a chart, showing each step live as it works. Other AI apps can use the same agent through MCP (Model Context Protocol, the standard way AI apps call outside tools).
+An AI data analyst you can chat with. Ask a business question about a fictional AdTech (advertising technology) company that runs online ad campaigns, and the agent makes a plan, writes and runs SQL on a sample data warehouse, and answers with numbers, a table and a chart, showing each step live as it works. Other AI apps can use the same agent through MCP (Model Context Protocol, the standard way AI apps call outside tools).
 
 **Status:** planning. Nothing is built or deployed yet.
 
@@ -20,9 +20,11 @@ An AI data analyst you can chat with. Ask a business question about a fictional 
 | Agent | Claude Haiku 5.5 through the Claude Agent SDK |
 | Chat memory | Agent SDK sessions, saved in Postgres on Neon |
 | App records | Firestore |
-| Demo data | BigQuery: 23 connected tables of synthetic data |
+| Demo data | BigQuery: 23 connected tables of synthetic AdTech data |
 | Live steps | AG-UI events over server-sent events |
 | Other AI apps | An MCP server on the same backend |
+| Quality checks | Unit tests on every change, and evals on every change to the agent: about 25 test questions, checked by code and by an LLM judge |
+| Telemetry | Structured logs in Google Cloud Logging |
 
 ## Working on this repo
 
