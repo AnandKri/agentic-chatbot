@@ -165,13 +165,13 @@ Every table has a description in the data dictionary: one file per table in the 
 
 The evals' "tables used" check measures how well it chooses.
 
-**Not RAG, for now.** RAG (retrieval-augmented generation) would mean semantic table search: store an embedding of each description (a list of numbers that captures its meaning), and for each question fetch only the closest tables. With 23 tables it costs more than it saves:
+**No RAG.** RAG (retrieval-augmented generation) would mean semantic table search: store an embedding of each description (a list of numbers that captures its meaning), and for each question fetch only the closest tables. With 23 tables it costs more than it saves:
 
 - The whole list fits in the prompt. Anthropic's guidance is that a knowledge base under 200,000 tokens can go in the prompt whole, with no need for RAG.
 - A similarity search can miss a table that the question never names but the SQL needs, such as countries for "India" or a link table for a join. A table that is not retrieved is invisible to the model.
 - Anthropic offers no embedding model, so RAG needs a second provider, a vector index and one more call per question.
 
-RAG becomes worth it when the catalog outgrows the prompt (hundreds of tables), or when the evals show wrong tables that better descriptions do not fix. The descriptions can be embedded as they are, and Neon's Postgres supports vector search (the pgvector extension) on every plan, so adding it later needs no rebuild. Release 2 tries it as an experiment, kept only if the evals show it picks tables at least as well as the full list.
+We revisit RAG only if the database grows to hundreds of tables. The descriptions can be embedded as they are, and Neon's Postgres supports vector search (the pgvector extension) on every plan, so adding it then needs no rebuild.
 
 ## Evals: checking the agent after every change
 
@@ -316,7 +316,7 @@ $5 once for the Claude credit to start, then ₹0 a month expected for every ser
 ## Releases
 
 - **Release 1 (MVP):** everything above: the web chat with live steps, 4 tools (2 built into the SDK, 2 of our own), the 23-table AdTech dataset, SDK sessions saved in Postgres, Stop, the MCP surface, limits, evals in CI, telemetry, CI/CD, a live deployment, and a README with diagrams.
-- **Release 2:** ask-before-running for large queries (the same pause-and-resume flow as the clarifying question), Google sign-in, thumbs up or down on answers, OpenTelemetry tracing, answers that survive a page refresh, inter-session context (starting a new chat from an old one), editing an earlier question to branch the chat, semantic table search (RAG) as an experiment that the evals measure against the full table list, Claude Sonnet 5.5 for hard questions.
+- **Release 2:** ask-before-running for large queries (the same pause-and-resume flow as the clarifying question), Google sign-in, thumbs up or down on answers, OpenTelemetry tracing, answers that survive a page refresh, inter-session context (starting a new chat from an old one), editing an earlier question to branch the chat, Claude Sonnet 5.5 for hard questions.
 - **Release 3:** A2A (agent to agent), more surfaces such as Slack, MCP Apps (charts inside other AI apps), a second specialist agent, and memory across a signed-in visitor's chats.
 
 Each release adds to the same structure; none needs a rebuild.
