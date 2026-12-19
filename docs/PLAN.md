@@ -92,7 +92,7 @@ Either way, the server first checks that both chats belong to the same visitor. 
 | Task tools | `CLAUDE_CODE_ENABLE_TASKS=0` | Picks `TodoWrite`, which sends the whole checklist in one call, over the newer Task tools, which create or update one step per call |
 | Permissions | `dontAsk`, allowing only `TodoWrite` and our 2 tools | Any other tool call is refused. `AskUserQuestion` goes through our hook instead (see [The agent's tools](#the-agents-tools)) |
 | Settings and memory files | not loaded (`setting_sources=[]`, auto memory off) | Nothing on the server's disk changes the agent's behavior |
-| System prompt | our own analyst prompt, with the list of tables | Written for this job |
+| System prompt | our own analyst prompt, with every table's name and one-line summary | Written for this job; see [How the agent picks tables](#how-the-agent-picks-tables) |
 | Tool search | off | With 4 tools, loading all of them up front saves a model round trip |
 | Session ID | the chat's own ID (`session_id`) | One ID everywhere: page address, records, store and logs |
 | Auto-compact | a 100,000-token window, summarizing at 80% of it | See [When a chat counts as long](#when-a-chat-counts-as-long) |
@@ -155,6 +155,23 @@ The agent has 4 tools: 2 built into the SDK, for jobs any agent has, and 2 of ou
 The model gets only a short summary of each result; the full rows and the chart go straight to the screen and into a `query_results` record, so a reopened chat can redraw them. Charts are drawn from the saved rows, not retyped by the model, so their numbers match the query.
 
 Both built-ins are off by default on Haiku 5.5; the settings above turn on just these two. Every other built-in tool stays off: file, shell and web tools must never be offered by a public app.
+
+### How the agent picks tables
+
+Every table has a description in the data dictionary: one file per table in the repo, with a one-line summary and the details (what one row means, columns, joins, metric rules, example questions). The agent picks tables in two steps:
+
+1. The system prompt lists all 23 tables, each with its one-line summary: under 1,000 tokens (estimate), and cached, so the model sees every table on every question.
+2. The model chooses the tables the question needs and calls `describe_tables` for their details before it writes SQL.
+
+The evals' "tables used" check measures how well it chooses.
+
+**Not RAG, for now.** RAG (retrieval-augmented generation) would mean semantic table search: store an embedding of each description (a list of numbers that captures its meaning), and for each question fetch only the closest tables. With 23 tables it costs more than it saves:
+
+- The whole list fits in the prompt. Anthropic's guidance is that a knowledge base under 200,000 tokens can go in the prompt whole, with no need for RAG.
+- A similarity search can miss a table that the question never names but the SQL needs, such as countries for "India" or a link table for a join. A table that is not retrieved is invisible to the model.
+- Anthropic offers no embedding model, so RAG needs a second provider, a vector index and one more call per question.
+
+RAG becomes worth it when the catalog outgrows the prompt (hundreds of tables), or when the evals show wrong tables that better descriptions do not fix. The descriptions can be embedded as they are, and Neon's Postgres supports vector search (the pgvector extension) on every plan, so adding it later needs no rebuild. Release 2 tries it as an experiment, kept only if the evals show it picks tables at least as well as the full list.
 
 ## Evals: checking the agent after every change
 
@@ -299,7 +316,7 @@ $5 once for the Claude credit to start, then ₹0 a month expected for every ser
 ## Releases
 
 - **Release 1 (MVP):** everything above: the web chat with live steps, 4 tools (2 built into the SDK, 2 of our own), the 23-table AdTech dataset, SDK sessions saved in Postgres, Stop, the MCP surface, limits, evals in CI, telemetry, CI/CD, a live deployment, and a README with diagrams.
-- **Release 2:** ask-before-running for large queries (the same pause-and-resume flow as the clarifying question), Google sign-in, thumbs up or down on answers, OpenTelemetry tracing, answers that survive a page refresh, inter-session context (starting a new chat from an old one), editing an earlier question to branch the chat, Claude Sonnet 5.5 for hard questions.
+- **Release 2:** ask-before-running for large queries (the same pause-and-resume flow as the clarifying question), Google sign-in, thumbs up or down on answers, OpenTelemetry tracing, answers that survive a page refresh, inter-session context (starting a new chat from an old one), editing an earlier question to branch the chat, semantic table search (RAG) as an experiment that the evals measure against the full table list, Claude Sonnet 5.5 for hard questions.
 - **Release 3:** A2A (agent to agent), more surfaces such as Slack, MCP Apps (charts inside other AI apps), a second specialist agent, and memory across a signed-in visitor's chats.
 
 Each release adds to the same structure; none needs a rebuild.
@@ -339,10 +356,12 @@ Claude writes the code in small pull requests. Each one says in plain words what
 - Model window, auto-compact settings and prompt caching: https://code.claude.com/docs/en/model-config and https://code.claude.com/docs/en/env-vars
 - OpenTelemetry export from Claude Code: https://code.claude.com/docs/en/monitoring-usage
 - Anthropic on evals and model graders: https://platform.claude.com/docs/en/test-and-evaluate/develop-tests
+- Anthropic on putting a small knowledge base in the prompt instead of RAG: https://www.anthropic.com/engineering/contextual-retrieval
+- Anthropic on embeddings (it offers no embedding model of its own): https://platform.claude.com/docs/en/build-with-claude/embeddings
 - Claude Console workspaces and spend limits: https://platform.claude.com/docs/en/manage-claude/workspaces, https://platform.claude.com/docs/en/api/rate-limits
 - GitHub Actions secrets and forks: https://docs.github.com/en/actions/security-for-github-actions/security-guides/using-secrets-in-github-actions
 - GitHub Actions schedules: https://docs.github.com/en/actions/writing-workflows/choosing-when-your-workflow-runs/events-that-trigger-workflows
-- Neon: https://neon.com/pricing, https://neon.com/docs/introduction/regions, https://neon.com/docs/introduction/scale-to-zero
+- Neon: https://neon.com/pricing, https://neon.com/docs/introduction/regions, https://neon.com/docs/introduction/scale-to-zero, https://neon.com/docs/extensions/pgvector
 - AG-UI's Claude SDK adapter: https://pypi.org/project/ag-ui-claude-sdk/
 - Google Cloud free tier: https://docs.cloud.google.com/free/docs/free-cloud-features
 - Cloud Run pricing: https://cloud.google.com/run/pricing
