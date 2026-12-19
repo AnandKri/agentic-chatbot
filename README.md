@@ -17,13 +17,13 @@ An AI data analyst you can chat with. Ask a business question about a fictional 
 |---|---|
 | Chat app | React, TypeScript and assistant-ui, served as a static site |
 | Backend | Python and FastAPI on Google Cloud Run |
-| Agent | Claude Haiku 5.5 through the Claude Agent SDK |
+| Agent | Claude Haiku 5.5 through the Claude Agent SDK, with 2 of the SDK's built-in tools and 2 tools of our own |
 | Chat memory | Agent SDK sessions, saved in Postgres on Neon |
 | App records | Firestore |
 | Demo data | BigQuery: 23 connected tables of synthetic AdTech data |
 | Live steps | AG-UI events over server-sent events |
 | Other AI apps | An MCP server on the same backend |
-| Quality checks | Unit tests on every change, and evals on every change to the agent: about 25 test questions, checked by code and by an LLM judge |
+| Quality checks | Unit tests on every change, and evals on every change to the agent: about 25 test questions. Code checks the tools, actions and tables the agent used and decides pass or fail; an LLM judge scores the answers for the record |
 | Telemetry | Structured logs in Google Cloud Logging |
 
 ## Working on this repo

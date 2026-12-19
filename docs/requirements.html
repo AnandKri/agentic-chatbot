@@ -85,7 +85,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 24px 40px;font-size:13px;color:v
   <div class="figs">
     <div class="fig"><b>$5</b><span>Claude credit to start, plus any tax (about ₹450)</span></div>
     <div class="fig"><b>₹0</b><span>a month expected for Google Cloud, Neon, GitHub and hosting at demo traffic</span></div>
-    <div class="fig"><b>about $4-7</b><span>of Claude credit a month for evals during the build, with the recommended judge (estimate)</span></div>
+    <div class="fig"><b>about $1.50-2.50</b><span>of Claude credit a month for evals during the build (estimate)</span></div>
     <div class="fig"><b>about $3</b><span>a month on Google only if the 200-question daily cap is hit every day (estimate)</span></div>
     <div class="fig"><b>about 1 hour</b><span>of your time in total, mostly sign-ups (estimate)</span></div>
   </div>
@@ -116,7 +116,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 24px 40px;font-size:13px;color:v
     <li><span class="who you">You</span> Sign in to the Claude Console.</li>
     <li><span class="who you">You</span> On the Billing page, buy $5 of credits. Leave auto-reload off: do not click "Set up auto-reload". When the balance reaches zero, API calls stop and the app shows "demo budget used up". Credits expire one year after purchase and are non-refundable. Once the evals run in CI (build step 4), top up by hand when the balance runs low.</li>
     <li><span class="who you">You</span> Under <a href="https://platform.claude.com/spending/spend-limits">Spend limits</a>, set the organization's monthly spend limit to $10, enough for demo questions and evals. Requests over it are refused until the next month; the credit balance is still the hard stop.</li>
-    <li><span class="who you">You</span> Create a workspace named <code>agentic-chatbot-ci</code> and give it a spend limit of $6. A workspace's limits sit inside the organization's, so eval spending stops at $6.</li>
+    <li><span class="who you">You</span> Create a workspace named <code>agentic-chatbot-ci</code> and give it a spend limit of $3. A workspace's limits sit inside the organization's, so eval spending stops at $3.</li>
     <li><span class="who you">You</span> Under API keys, create a key named <code>agentic-chatbot-prod</code>. Paste it straight into Google Secret Manager (Google Cloud step 8). Never paste it into chat, code, a file in the repo or a Windows environment variable.</li>
     <li><span class="who you">You</span> For running the app on this computer, create a second key, <code>agentic-chatbot-dev</code>, and put it only in the project's <code>.env</code> file, which git ignores.</li>
     <li><span class="who you">You</span> When the evals are ready, create a third key, <code>agentic-chatbot-ci</code>, inside the <code>agentic-chatbot-ci</code> workspace, and paste it into GitHub as a repository secret (GitHub step 3). Separate keys let you delete one without breaking the others.</li>
@@ -224,22 +224,21 @@ footer{max-width:1100px;margin:0 auto;padding:0 24px 40px;font-size:13px;color:v
     <thead><tr><th>Item</th><th>One-time</th><th>Monthly, expected</th><th>Monthly, worst case</th></tr></thead>
     <tbody>
       <tr><td>Claude API credit: demo questions</td><td>$5 plus any tax</td><td>$0 more: questions draw down the credit, about $0.004-0.007 each (estimate)</td><td>$0 more: at the 200-question daily cap the credit lasts about 4 days, then the app shows "demo budget used up"</td></tr>
-      <tr><td>Claude API credit: evals in CI</td><td>$0</td><td>About $4-7 during the build and about $2-4 after launch, with Claude Sonnet 5.5 as the judge; about $1.50-2.50 and $1-1.50 with Claude Haiku 5.5 (estimates)</td><td>Capped by the evals workspace's $6 spend limit</td></tr>
+      <tr><td>Claude API credit: evals in CI</td><td>$0</td><td>About $1.50-2.50 during the build and about $1-1.50 after launch, with Claude Haiku 5.5 as the judge (estimates)</td><td>Capped by the evals workspace's $3 spend limit</td></tr>
       <tr><td>Google Cloud</td><td>$0</td><td>$0</td><td>About $3 if the daily cap is hit every day (estimate), and never above the ₹500 Cloud Run spend cap for Cloud Run itself</td></tr>
       <tr><td>Neon</td><td>$0</td><td>$0</td><td>$0: the Free plan pauses instead of billing</td></tr>
       <tr><td>Hosting (Render or GitHub Pages), GitHub, your domain</td><td>$0</td><td>$0</td><td>$0.25 only if Render needs a third custom domain</td></tr>
-      <tr class="total"><td>Total</td><td>$5 plus any tax (about ₹450)</td><td>₹0 for the services, plus about $4-7 (about ₹360-630) of Claude credit for evals during the build</td><td>About $9.25 (about ₹830): Google's $3, the evals' $6 cap and $0.25 for Render</td></tr>
+      <tr class="total"><td>Total</td><td>$5 plus any tax (about ₹450)</td><td>₹0 for the services, plus about $1.50-2.50 (about ₹135-225) of Claude credit for evals during the build</td><td>About $6.25 (about ₹560): Google's $3, the evals' $3 cap and $0.25 for Render</td></tr>
     </tbody>
   </table>
   </div>
-  <p class="small">$5 is roughly 700-1,150 demo questions (estimate: about 50,000 input and 4,000 output tokens per question on Claude Haiku 5.5, at $0.10 and $0.50 per million). One eval run is about 30 agent answers plus 25 judge calls: about $0.40-0.70 with Claude Sonnet 5.5 as the judge, or $0.15-0.25 with Claude Haiku 5.5 (estimates; the judge is an open question below). Optional, off in Release 1: one server copy kept warm so nobody waits for a wake-up, about $20 a month.</p>
+  <p class="small">$5 is roughly 700-1,150 demo questions (estimate: about 50,000 input and 4,000 output tokens per question on Claude Haiku 5.5, at $0.10 and $0.50 per million). One eval run is about 30 agent answers plus 25 judge calls: about $0.15-0.25 with Claude Haiku 5.5 as the judge (estimate). The judge's scores are only logged; hard checks in code on the agent's actions decide whether a change passes. Optional, off in Release 1: one server copy kept warm so nobody waits for a wake-up, about $20 a month.</p>
 </section>
 
 <section id="questions">
   <h2>Open questions</h2>
   <ol class="steps">
     <li>Have you ever paid for Google Cloud, Google Maps Platform or Firebase? This only decides whether the $300 Free Trial applies; the plan works either way.</li>
-    <li>Eval judge: Claude Sonnet 5.5 (recommended: a different model from the agent, as Anthropic advises; about $0.40-0.70 a run) or Claude Haiku 5.5 (about $0.15-0.25 a run).</li>
     <li>Chat app host: Render ($0.25 a month if the subdomain is a third custom domain) or GitHub Pages ($0). Decided when the chat app exists.</li>
   </ol>
 </section>
