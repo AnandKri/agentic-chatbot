@@ -19,6 +19,11 @@ EM = "\u2014"
 EN = "\u2013"
 
 
+def stdin_of(text, encoding="utf-8"):
+    """Standard input that carries TEXT as UTF-8 bytes, read through a text layer in ENCODING."""
+    return io.TextIOWrapper(io.BytesIO(text.encode("utf-8")), encoding=encoding)
+
+
 class ScanTextTests(unittest.TestCase):
     def scan(self, text, terms=("plumotter",)):
         findings = []
@@ -99,9 +104,18 @@ class LoadTermsTests(unittest.TestCase):
     def test_stdin_mode_returns_1_on_a_finding_and_0_when_clean(self):
         env = {"BANNED_TERMS": "plumotter", "BANNED_TERMS_FILE": self.missing}
         for text, expected in (("a plumotter title", 1), ("a clean title", 0)):
-            with mock.patch.dict(os.environ, env), mock.patch("sys.stdin", io.StringIO(text)), \
+            with mock.patch.dict(os.environ, env), mock.patch("sys.stdin", stdin_of(text)), \
                     mock.patch("sys.stdout", io.StringIO()), mock.patch("sys.stderr", io.StringIO()):
                 self.assertEqual(cbt.main(["--stdin", "pull request"]), expected)
+
+    def test_stdin_is_read_as_utf8_whatever_the_console_encoding(self):
+        # On Windows, Python reads piped standard input in the ANSI code page
+        # (often cp1252), which turns a UTF-8 dash into other characters.
+        env = {"BANNED_TERMS": "plumotter", "BANNED_TERMS_FILE": self.missing}
+        with mock.patch.dict(os.environ, env), mock.patch("sys.stdin", stdin_of(f"pages 3{EN}5", "cp1252")), \
+                mock.patch("sys.stdout", io.StringIO()) as out, mock.patch("sys.stderr", io.StringIO()):
+            self.assertEqual(cbt.main(["--stdin", "pull request"]), 1)
+        self.assertIn("en dash", out.getvalue())
 
 
 if __name__ == "__main__":

@@ -189,7 +189,11 @@ def main(argv: list[str] | None = None) -> int:
             scan_text(f"commit {short_id} message", text, terms, findings)
         checked = f"{len(messages)} commit messages"
     else:
-        scan_text(args.stdin, sys.stdin.read(), terms, findings)
+        # Read bytes and decode them as UTF-8, like every other mode. Reading text
+        # would use the system's encoding (cp1252 on many Windows PCs), which turns
+        # a dash into other characters and hides it.
+        text = sys.stdin.buffer.read().decode("utf-8", errors="replace")
+        scan_text(args.stdin, text, terms, findings)
         checked = args.stdin
 
     for finding in findings:
