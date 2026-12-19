@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agentic chatbot architecture</title>
+<meta name="claude:search" content="Interactive architecture diagrams for an AI data-analyst chatbot at three levels: the whole system, the building blocks inside the backend, and one question step by step, including how a chat resumes from its saved transcript. Click any box or step to read what it does, its technology, its cost and why it was chosen. Coloured boxes and labelled arrows, like a system design document.">
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:light-dark(#f5f6f8,#0f141b);--card:light-dark(#ffffff,#171e28);
+  --ink:light-dark(#1d2433,#e6ebf2);--muted:light-dark(#566070,#9eaabb);
+  --line:light-dark(#c8ced8,#3a4556);--wire:light-dark(#5b6575,#93a0b2);
+  --sel:light-dark(#a15c07,#f0b44c);
+  --p:light-dark(#64748b,#a3b1c4);--p-bg:light-dark(#f8fafc,#1b2330);
+  --fe:light-dark(#2563eb,#7aa7ff);--fe-bg:light-dark(#ecf2ff,#152340);
+  --eng:light-dark(#15803d,#5fd08a);--eng-bg:light-dark(#ebf7ef,#122a1c);
+  --mod:light-dark(#c2410c,#ff9a66);--mod-bg:light-dark(#fff2e8,#35210f);
+  --data:light-dark(#7c3aed,#b794ff);--data-bg:light-dark(#f4eeff,#241a3d);
+  --ext:light-dark(#475569,#a3b1c4);--ext-bg:light-dark(#eef1f5,#1d2531);
+  --tab:light-dark(#eef0f4,#232c39);
+}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:150px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;overflow-x:clip}
+header{position:sticky;top:0;z-index:10;background:var(--card);border-bottom:1px solid var(--line);padding:14px 24px 0}
+header h1{margin:0;font-size:19px;line-height:1.3}
+header p{margin:2px 0 10px;color:var(--muted);font-size:13px}
+nav{display:flex;flex-wrap:wrap;gap:4px}
+nav button{font:inherit;font-size:14px;min-height:44px;padding:0 14px;cursor:pointer;border:1px solid var(--line);border-bottom:0;border-radius:8px 8px 0 0;background:var(--tab);color:var(--muted)}
+nav button.on{background:var(--bg);color:var(--ink);font-weight:600}
+button:focus-visible{outline:3px solid var(--sel);outline-offset:-3px}
+main{max-width:1400px;margin:0 auto;padding:18px 24px 40px}
+.lead{margin:0 0 12px;max-width:90ch}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;list-style:none;padding:0;margin:0 0 14px;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;border:2px solid;vertical-align:-2px;margin-right:5px}
+.view{display:grid;gap:16px;align-items:start}
+@media(min-width:1360px){.view{grid-template-columns:minmax(0,1fr) 360px}.panel{position:sticky;top:132px}}
+figure{margin:0 0 16px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+figure:last-child{margin-bottom:0}
+.scroll{overflow-x:auto}
+figcaption{font-size:13px;color:var(--muted);margin:8px 4px 2px}
+h2{font-size:18px;line-height:1.25;margin:4px 0}
+.tab>p{margin:0 0 12px;max-width:90ch;color:var(--muted)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.panel h2{margin:0 0 4px}
+.panel dl{margin:0}
+.panel dt{font-weight:700;font-size:13px;color:var(--muted);margin-top:12px}
+.panel dd{margin:2px 0 0}
+.hint{font-size:13px;color:var(--muted);margin:10px 0 0}
+footer{max-width:1400px;margin:0 auto;padding:0 24px 40px;font-size:13px;color:var(--muted)}
+@media(max-width:700px){html{scroll-padding-top:12px}header{position:static;padding:12px 16px 0}main{padding:14px 16px 32px}footer{padding:0 16px 32px}}
+/* diagrams */
+.dg{display:block;width:100%;max-width:1100px;margin:0 auto;height:auto;min-width:860px;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+.dg text{fill:var(--ink)}
+.nd{cursor:pointer}
+.nd:focus,.st:focus{outline:none}
+.nd .b{fill:var(--card);stroke:var(--line);stroke-width:2}
+.nd .t{font-weight:700;font-size:15px}
+.nd .s,.dg .s{font-size:13px;fill:var(--muted)}
+.nd.p .b{fill:var(--p-bg);stroke:var(--p)}
+.nd.fe .b{fill:var(--fe-bg);stroke:var(--fe)}
+.nd.eng .b{fill:var(--eng-bg);stroke:var(--eng)}
+.nd.mod .b{fill:var(--mod-bg);stroke:var(--mod)}
+.nd.data .b{fill:var(--data-bg);stroke:var(--data)}
+.nd.ext .b{fill:var(--ext-bg);stroke:var(--ext)}
+.nd:hover .b{stroke-width:3}
+.nd.sel .b,.nd:focus-visible .b{stroke:var(--sel);stroke-width:4}
+.nd:focus-visible .b{stroke-dasharray:7 4}
+.chip{fill:var(--card);stroke:var(--eng);stroke-width:1}
+.dg .c{font-size:13px}
+.w{fill:none;stroke:var(--wire);stroke-width:1.6}
+.w.d{stroke-dasharray:5 4}
+.mk{fill:var(--wire)}
+.dot{fill:var(--wire)}
+.wl{font-size:12px;paint-order:stroke;stroke:var(--card);stroke-width:5px;stroke-linejoin:round}
+.dg .wl{fill:var(--muted)}
+.box{fill:none;stroke:var(--eng);stroke-width:1.6;stroke-dasharray:8 5}
+.dg .bl{font-weight:700;font-size:14px;fill:var(--eng)}
+.lane{stroke:var(--line);stroke-width:1.4;stroke-dasharray:3 5}
+.st{cursor:pointer}
+.hit{fill:transparent}
+.st:hover .w{stroke-width:2.4}
+.st.sel .w,.st:focus-visible .w{stroke:var(--sel);stroke-width:2.8}
+.st.sel .wl,.st:focus-visible .wl{fill:var(--sel);font-weight:700}
+.lp .loopr{fill:transparent;stroke:var(--eng);stroke-width:1.6;stroke-dasharray:8 5}
+.lp.sel .loopr,.lp:focus-visible .loopr{stroke:var(--sel);stroke-width:2.6}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Agentic chatbot architecture</h1>
+  <p>Release 1 plan, December 2026. Click any box or step to see what it does, its technology, its cost and why it was chosen.</p>
+  <nav aria-label="Levels">
+    <button type="button" data-t="l1" id="b-l1">L1: The whole system</button>
+    <button type="button" data-t="l2" id="b-l2">L2: The building blocks</button>
+    <button type="button" data-t="l3" id="b-l3">L3: One turn, step by step</button>
+  </nav>
+</header>
+<main>
+<p class="lead">An AI data analyst for a fictional AdTech (advertising technology) company. One backend on Google Cloud Run runs a Claude Haiku 5.5 agent through the Claude Agent SDK, and every chat resumes from its transcript saved in Postgres. Expected running cost: ₹0 a month for the services, after $5 of Claude credit to start; the evals in CI draw on the same credit.</p>
+<ul class="legend" aria-label="Colour key">
+  <li><i style="border-color:var(--p);background:var(--p-bg)"></i>people and other AI apps</li>
+  <li><i style="border-color:var(--fe);background:var(--fe-bg)"></i>chat app</li>
+  <li><i style="border-color:var(--eng);background:var(--eng-bg)"></i>our backend</li>
+  <li><i style="border-color:var(--mod);background:var(--mod-bg)"></i>Claude</li>
+  <li><i style="border-color:var(--data);background:var(--data-bg)"></i>data stores</li>
+  <li><i style="border-color:var(--ext);background:var(--ext-bg)"></i>Google and GitHub services</li>
+</ul>
+
+<section class="tab" data-tab="l1" aria-labelledby="h-l1">
+  <h2 id="h-l1">L1: The whole system</h2>
+  <p>People and other AI apps reach one backend. The backend thinks with Claude, keeps small app records in Firestore, keeps chat transcripts in Postgres on Neon and queries the demo data in BigQuery.</p>
+  <div class="view">
+    <div>
+      <figure>
+        <div class="scroll">
+<svg class="dg" viewBox="0 0 1000 510" role="group" aria-label="System diagram: visitor, chat app, another AI app, backend, Claude API, Firestore, Postgres on Neon, BigQuery and GitHub Actions">
+<defs><marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path class="mk" d="M0,0L10,5L0,10z"/></marker></defs>
+<path class="w" d="M162,102H242" marker-end="url(#m1)"/><text class="wl" x="202" y="94" text-anchor="middle">asks</text>
+<path class="w" d="M422,102H502" marker-start="url(#m1)" marker-end="url(#m1)"/><text class="wl" x="462" y="94" text-anchor="middle">question</text><text class="wl" x="462" y="121" text-anchor="middle">live steps</text>
+<path class="w" d="M162,342H502" marker-start="url(#m1)" marker-end="url(#m1)"/><text class="wl" x="332" y="334" text-anchor="middle">MCP tool calls</text>
+<path class="w d" d="M422,456H502" marker-end="url(#m1)"/><text class="wl" x="462" y="448" text-anchor="middle">deploys</text>
+<path class="w" d="M712,82H792" marker-start="url(#m1)" marker-end="url(#m1)"/><text class="wl" x="752" y="74" text-anchor="middle">model calls</text>
+<path class="w" d="M712,196H792" marker-start="url(#m1)" marker-end="url(#m1)"/><text class="wl" x="752" y="188" text-anchor="middle">app records</text>
+<path class="w" d="M712,310H792" marker-start="url(#m1)" marker-end="url(#m1)"/><text class="wl" x="752" y="302" text-anchor="middle">transcripts</text>
+<path class="w" d="M712,424H792" marker-start="url(#m1)" marker-end="url(#m1)"/><text class="wl" x="752" y="416" text-anchor="middle">SQL</text>
+<g class="nd p" data-id="visitor" tabindex="0" role="button" aria-label="Visitor"><rect class="b" x="12" y="60" width="150" height="84" rx="10"/><text class="t" x="28" y="90">Visitor</text><text class="s" x="28" y="112">any browser</text><text class="s" x="28" y="131">no login</text></g>
+<g class="nd fe" data-id="chatapp" tabindex="0" role="button" aria-label="Chat app"><rect class="b" x="242" y="60" width="180" height="84" rx="10"/><text class="t" x="258" y="90">Chat app</text><text class="s" x="258" y="112">React, assistant-ui</text><text class="s" x="258" y="131">Render or GitHub Pages</text></g>
+<g class="nd p" data-id="aiapp" tabindex="0" role="button" aria-label="Another AI app"><rect class="b" x="12" y="300" width="150" height="84" rx="10"/><text class="t" x="28" y="330">Another AI app</text><text class="s" x="28" y="352">any MCP client</text></g>
+<g class="nd ext" data-id="github" tabindex="0" role="button" aria-label="GitHub Actions"><rect class="b" x="242" y="420" width="180" height="72" rx="10"/><text class="t" x="258" y="450">GitHub Actions</text><text class="s" x="258" y="472">tests, evals, deploys</text></g>
+<g class="nd eng" data-id="backend" tabindex="0" role="button" aria-label="Backend on Cloud Run">
+  <rect class="b" x="502" y="30" width="210" height="462" rx="12"/>
+  <text class="t" x="518" y="60">Backend</text><text class="s" x="518" y="82">Cloud Run, us-central1</text>
+  <rect class="chip" x="518" y="100" width="178" height="34" rx="7"/><text class="c" x="530" y="122">Web API (FastAPI)</text>
+  <rect class="chip" x="518" y="142" width="178" height="34" rx="7"/><text class="c" x="530" y="164">Agent runner (SDK)</text>
+  <rect class="chip" x="518" y="184" width="178" height="34" rx="7"/><text class="c" x="530" y="206">Session-store adapter</text>
+  <rect class="chip" x="518" y="226" width="178" height="34" rx="7"/><text class="c" x="530" y="248">Tools (2 SDK, 2 ours)</text>
+  <rect class="chip" x="518" y="268" width="178" height="34" rx="7"/><text class="c" x="530" y="290">MCP endpoint /mcp</text>
+  <text class="s" x="518" y="340">one container, Python</text><text class="s" x="518" y="362">scales to zero when idle</text>
+</g>
+<g class="nd mod" data-id="claude" tabindex="0" role="button" aria-label="Claude API"><rect class="b" x="792" y="40" width="196" height="84" rx="10"/><text class="t" x="808" y="70">Claude API</text><text class="s" x="808" y="92">Haiku 5.5</text><text class="s" x="808" y="111">thinks and writes</text></g>
+<g class="nd data" data-id="firestore" tabindex="0" role="button" aria-label="Firestore"><rect class="b" x="792" y="154" width="196" height="84" rx="10"/><text class="t" x="808" y="184">Firestore</text><text class="s" x="808" y="206">app records</text><text class="s" x="808" y="225">users, chats, limits</text></g>
+<g class="nd data" data-id="neon" tabindex="0" role="button" aria-label="Postgres on Neon"><rect class="b" x="792" y="268" width="196" height="84" rx="10"/><text class="t" x="808" y="298">Postgres on Neon</text><text class="s" x="808" y="320">chat transcripts</text><text class="s" x="808" y="339">AWS Ohio</text></g>
+<g class="nd data" data-id="bigquery" tabindex="0" role="button" aria-label="BigQuery"><rect class="b" x="792" y="382" width="196" height="84" rx="10"/><text class="t" x="808" y="412">BigQuery</text><text class="s" x="808" y="434">demo data</text><text class="s" x="808" y="453">23 tables</text></g>
+</svg>
+        </div>
+        <figcaption>One backend serves both people and other AI apps. Everything it remembers lives outside it, in Firestore and Postgres, so any server copy can answer any request.</figcaption>
+      </figure>
+    </div>
+    <aside class="panel" id="p-l1" aria-live="polite"><h2>Backend</h2><p class="hint">Click any box to see its details here.</p></aside>
+  </div>
+</section>
+
+<section class="tab" data-tab="l2" aria-labelledby="h-l2" hidden>
+  <h2 id="h-l2">L2: The building blocks</h2>
+  <p>Inside the backend: five parts in one container. The agent runner calls our tools in-process, the MCP endpoint reuses the same tools for outside apps, and the session-store adapter saves and loads every transcript.</p>
+  <div class="view">
+    <div>
+      <figure>
+        <div class="scroll">
+<svg class="dg" viewBox="0 0 1000 620" role="group" aria-label="Building blocks: chat app and another AI app reach the web API and MCP endpoint; the agent runner, tools and session-store adapter connect to Claude, Firestore, Postgres on Neon and BigQuery">
+<defs><marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path class="mk" d="M0,0L10,5L0,10z"/></marker></defs>
+<rect class="box" x="192" y="20" width="560" height="580" rx="14"/><text class="bl" x="208" y="44">Backend on Cloud Run: one container</text>
+<path class="w" d="M162,100H312" marker-start="url(#m2)" marker-end="url(#m2)"/><text class="wl" x="237" y="92" text-anchor="middle">question</text><text class="wl" x="237" y="119" text-anchor="middle">AG-UI events</text>
+<path class="w" d="M162,540H312" marker-end="url(#m2)"/><text class="wl" x="237" y="532" text-anchor="middle">MCP</text>
+<path class="w" d="M712,100H812" marker-start="url(#m2)" marker-end="url(#m2)"/><text class="wl" x="762" y="92" text-anchor="middle">app records</text>
+<path class="w" d="M712,210H812" marker-start="url(#m2)" marker-end="url(#m2)"/><text class="wl" x="762" y="202" text-anchor="middle">model calls</text>
+<path class="w" d="M712,320H812" marker-start="url(#m2)" marker-end="url(#m2)"/><text class="wl" x="762" y="312" text-anchor="middle">rows</text>
+<path class="w" d="M712,430H812" marker-end="url(#m2)"/><text class="wl" x="762" y="422" text-anchor="middle">SQL</text>
+<path class="w d" d="M812,518H752" marker-end="url(#m2)"/><text class="wl" x="782" y="510" text-anchor="middle">secrets</text>
+<path class="w d" d="M752,564H812" marker-end="url(#m2)"/><text class="wl" x="782" y="556" text-anchor="middle">logs</text>
+<path class="w" d="M412,140V170" marker-end="url(#m2)"/><text class="wl" x="420" y="160">start, stop</text>
+<path class="w" d="M612,250V280" marker-start="url(#m2)" marker-end="url(#m2)"/><text class="wl" x="620" y="270">load, append</text>
+<path class="w" d="M612,500V470" marker-end="url(#m2)"/><text class="wl" x="620" y="490">data tools</text>
+<path class="w" d="M312,230H277V450H312" marker-end="url(#m2)"/><text class="wl" text-anchor="middle" transform="translate(268,340) rotate(-90)">tool calls</text>
+<path class="w" d="M312,515H242V190H312" marker-end="url(#m2)"/><text class="wl" text-anchor="middle" transform="translate(233,352) rotate(-90)">ask_analyst</text>
+<g class="nd fe" data-id="chatapp" tabindex="0" role="button" aria-label="Chat app"><rect class="b" x="12" y="60" width="150" height="80" rx="10"/><text class="t" x="28" y="88">Chat app</text><text class="s" x="28" y="110">React app</text><text class="s" x="28" y="129">static site</text></g>
+<g class="nd p" data-id="aiapp" tabindex="0" role="button" aria-label="Another AI app"><rect class="b" x="12" y="500" width="150" height="80" rx="10"/><text class="t" x="28" y="528">Another AI app</text><text class="s" x="28" y="550">any MCP client</text></g>
+<g class="nd eng" data-id="webapi" tabindex="0" role="button" aria-label="Web API"><rect class="b" x="312" y="60" width="400" height="80" rx="10"/><text class="t" x="328" y="88">Web API</text><text class="s" x="328" y="110">FastAPI: ask, stop, chat list, wake-up ping</text><text class="s" x="328" y="129">limits, chat lock, AG-UI events over SSE</text></g>
+<g class="nd eng" data-id="runner" tabindex="0" role="button" aria-label="Agent runner"><rect class="b" x="312" y="170" width="400" height="80" rx="10"/><text class="t" x="328" y="198">Agent runner</text><text class="s" x="328" y="220">Claude Agent SDK: Haiku 5.5, only 4 tools</text><text class="s" x="328" y="239">resume, summarize at 80K, caps, interrupt</text></g>
+<g class="nd eng" data-id="adapter" tabindex="0" role="button" aria-label="Session-store adapter"><rect class="b" x="312" y="280" width="400" height="80" rx="10"/><text class="t" x="328" y="308">Session-store adapter</text><text class="s" x="328" y="330">Anthropic's Postgres sample, plus 2 additions</text><text class="s" x="328" y="349">the SDK calls it to append and load</text></g>
+<g class="nd eng" data-id="tools" tabindex="0" role="button" aria-label="Tools"><rect class="b" x="312" y="390" width="400" height="80" rx="10"/><text class="t" x="328" y="418">Tools (4)</text><text class="s" x="328" y="440">built into the SDK: TodoWrite, AskUserQuestion</text><text class="s" x="328" y="459">ours: describe_tables, run_sql (in-process MCP)</text></g>
+<g class="nd eng" data-id="mcp" tabindex="0" role="button" aria-label="MCP endpoint"><rect class="b" x="312" y="500" width="400" height="80" rx="10"/><text class="t" x="328" y="528">MCP endpoint /mcp</text><text class="s" x="328" y="550">ask_analyst, list_tables, describe_tables, run_sql</text><text class="s" x="328" y="569">MCP Python SDK v2, Streamable HTTP</text></g>
+<g class="nd data" data-id="firestore" tabindex="0" role="button" aria-label="Firestore"><rect class="b" x="812" y="60" width="176" height="80" rx="10"/><text class="t" x="828" y="88">Firestore</text><text class="s" x="828" y="110">users, chats, results,</text><text class="s" x="828" y="129">daily usage</text></g>
+<g class="nd mod" data-id="claude" tabindex="0" role="button" aria-label="Claude API"><rect class="b" x="812" y="170" width="176" height="80" rx="10"/><text class="t" x="828" y="198">Claude API</text><text class="s" x="828" y="220">Haiku 5.5</text></g>
+<g class="nd data" data-id="neon" tabindex="0" role="button" aria-label="Postgres on Neon"><rect class="b" x="812" y="280" width="176" height="80" rx="10"/><text class="t" x="828" y="308">Postgres on Neon</text><text class="s" x="828" y="330">transcripts table</text><text class="s" x="828" y="349">AWS Ohio</text></g>
+<g class="nd data" data-id="bigquery" tabindex="0" role="button" aria-label="BigQuery"><rect class="b" x="812" y="390" width="176" height="80" rx="10"/><text class="t" x="828" y="418">BigQuery</text><text class="s" x="828" y="440">23 demo tables</text></g>
+<g class="nd ext" data-id="secrets" tabindex="0" role="button" aria-label="Secret Manager"><rect class="b" x="812" y="500" width="176" height="36" rx="8"/><text class="t" x="828" y="523">Secret Manager</text></g>
+<g class="nd ext" data-id="logging" tabindex="0" role="button" aria-label="Cloud Logging"><rect class="b" x="812" y="546" width="176" height="36" rx="8"/><text class="t" x="828" y="569">Cloud Logging</text></g>
+</svg>
+        </div>
+        <figcaption>Our own tool functions have two wrappers: the in-process tool server for our agent, and the public /mcp endpoint for outside apps. The adapter is Anthropic's own Postgres sample.</figcaption>
+      </figure>
+    </div>
+    <aside class="panel" id="p-l2" aria-live="polite"><h2>Agent runner</h2><p class="hint">Click any box to see its details here.</p></aside>
+  </div>
+</section>
+
+<section class="tab" data-tab="l3" aria-labelledby="h-l3" hidden>
+  <h2 id="h-l3">L3: One turn, step by step</h2>
+  <p>A turn is one question and the agent's answer to it; inside a turn, the agent loop takes up to 12 model steps (calls to the model). Step 4 resumes the chat from its transcript in Postgres; step 7 saves each new batch of the transcript while the answer runs. Firestore holds the app records: limits, the lock, saved query results and the final cost.</p>
+  <div class="view">
+    <div>
+      <figure>
+        <div class="scroll">
+<svg class="dg" viewBox="0 0 1000 630" role="group" aria-label="Sequence of one turn: limits and lock, start the SDK with resume, load the transcript, the agent loop with model calls, tools and saving, live steps, the answer and the wrap-up">
+<defs><marker id="m3" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path class="mk" d="M0,0L10,5L0,10z"/></marker></defs>
+<line class="lane" x1="62" y1="52" x2="62" y2="620"/><line class="lane" x1="186" y1="52" x2="186" y2="620"/><line class="lane" x1="310" y1="52" x2="310" y2="620"/><line class="lane" x1="434" y1="52" x2="434" y2="620"/><line class="lane" x1="558" y1="52" x2="558" y2="620"/><line class="lane" x1="682" y1="52" x2="682" y2="620"/><line class="lane" x1="806" y1="52" x2="806" y2="620"/><line class="lane" x1="930" y1="52" x2="930" y2="620"/>
+<g class="nd p" data-id="visitor" tabindex="0" role="button" aria-label="Browser"><rect class="b" x="6" y="12" width="112" height="40" rx="9"/><text class="t" x="62" y="37" text-anchor="middle">Browser</text></g>
+<g class="nd eng" data-id="webapi" tabindex="0" role="button" aria-label="Web API"><rect class="b" x="130" y="12" width="112" height="40" rx="9"/><text class="t" x="186" y="37" text-anchor="middle">Web API</text></g>
+<g class="nd data" data-id="firestore" tabindex="0" role="button" aria-label="Firestore"><rect class="b" x="254" y="12" width="112" height="40" rx="9"/><text class="t" x="310" y="37" text-anchor="middle">Firestore</text></g>
+<g class="nd eng" data-id="runner" tabindex="0" role="button" aria-label="Agent SDK"><rect class="b" x="378" y="12" width="112" height="40" rx="9"/><text class="t" x="434" y="37" text-anchor="middle">Agent SDK</text></g>
+<g class="nd data" data-id="neon" tabindex="0" role="button" aria-label="Postgres on Neon"><rect class="b" x="502" y="12" width="112" height="40" rx="9"/><text class="t" x="558" y="37" text-anchor="middle">Neon</text></g>
+<g class="nd mod" data-id="claude" tabindex="0" role="button" aria-label="Claude API"><rect class="b" x="626" y="12" width="112" height="40" rx="9"/><text class="t" x="682" y="37" text-anchor="middle">Claude API</text></g>
+<g class="nd eng" data-id="tools" tabindex="0" role="button" aria-label="Tools"><rect class="b" x="750" y="12" width="112" height="40" rx="9"/><text class="t" x="806" y="37" text-anchor="middle">Tools</text></g>
+<g class="nd data" data-id="bigquery" tabindex="0" role="button" aria-label="BigQuery"><rect class="b" x="874" y="12" width="112" height="40" rx="9"/><text class="t" x="930" y="37" text-anchor="middle">BigQuery</text></g>
+<g class="st" data-id="s1" tabindex="0" role="button" aria-label="Step 1: question in"><rect class="hit" x="52" y="76" width="144" height="28"/><path class="w" d="M62,96H186" marker-end="url(#m3)"/><text class="wl" x="124" y="89" text-anchor="middle">1 question</text></g>
+<g class="st" data-id="s2" tabindex="0" role="button" aria-label="Step 2: limits and lock"><rect class="hit" x="176" y="112" width="144" height="28"/><path class="w" d="M186,132H310" marker-end="url(#m3)"/><text class="wl" x="248" y="125" text-anchor="middle">2 limits, lock</text></g>
+<g class="st" data-id="s3" tabindex="0" role="button" aria-label="Step 3: start the SDK"><rect class="hit" x="176" y="148" width="268" height="28"/><path class="w" d="M186,168H434" marker-end="url(#m3)"/><text class="wl" x="372" y="161" text-anchor="middle">3 start, resume ID</text></g>
+<g class="st" data-id="s4" tabindex="0" role="button" aria-label="Step 4: load the chat"><rect class="hit" x="424" y="184" width="144" height="28"/><path class="w" d="M434,204H558" marker-end="url(#m3)"/><text class="wl" x="496" y="197" text-anchor="middle">4 load chat</text></g>
+<g class="st lp" data-id="loop" tabindex="0" role="button" aria-label="The agent loop"><rect class="loopr" x="20" y="222" width="962" height="292" rx="10"/><text class="bl" x="32" y="242">loop: up to 12 model steps</text></g>
+<g class="st" data-id="s5" tabindex="0" role="button" aria-label="Step 5: model request"><rect class="hit" x="424" y="246" width="268" height="54"/><path class="w" d="M434,262H682" marker-end="url(#m3)"/><text class="wl" x="558" y="255" text-anchor="middle">5 request</text><path class="w d" d="M682,292H434" marker-end="url(#m3)"/><text class="wl" x="558" y="285" text-anchor="middle">thinking, tool call</text></g>
+<g class="st" data-id="s6" tabindex="0" role="button" aria-label="Step 6: run a tool"><rect class="hit" x="424" y="314" width="516" height="84"/><path class="w" d="M434,330H806" marker-end="url(#m3)"/><text class="wl" x="620" y="323" text-anchor="middle">6 run tool</text><path class="w" d="M806,360H930" marker-end="url(#m3)"/><text class="wl" x="868" y="353" text-anchor="middle">dry run, SQL</text><path class="w d" d="M806,390H434" marker-end="url(#m3)"/><text class="wl" x="620" y="383" text-anchor="middle">short summary</text></g>
+<g class="st" data-id="s7" tabindex="0" role="button" aria-label="Step 7: save the batch"><rect class="hit" x="424" y="408" width="144" height="28"/><path class="w" d="M434,424H558" marker-end="url(#m3)"/><text class="wl" x="496" y="417" text-anchor="middle">7 save batch</text></g>
+<g class="st" data-id="s8" tabindex="0" role="button" aria-label="Step 8: live step on screen"><rect class="hit" x="52" y="444" width="392" height="28"/><path class="w" d="M434,464H62" marker-end="url(#m3)"/><circle class="dot" cx="186" cy="464" r="4"/><text class="wl" x="300" y="457" text-anchor="middle">8 each step, live (AG-UI)</text></g>
+<g class="st" data-id="s9" tabindex="0" role="button" aria-label="Step 9: the answer streams"><rect class="hit" x="52" y="530" width="640" height="28"/><path class="w" d="M682,550H62" marker-end="url(#m3)"/><circle class="dot" cx="434" cy="550" r="4"/><circle class="dot" cx="186" cy="550" r="4"/><text class="wl" x="558" y="543" text-anchor="middle">9 the answer streams to the page</text></g>
+<g class="st" data-id="s10" tabindex="0" role="button" aria-label="Step 10: save and unlock"><rect class="hit" x="176" y="570" width="144" height="28"/><path class="w" d="M186,590H310" marker-end="url(#m3)"/><text class="wl" x="248" y="583" text-anchor="middle">10 save, unlock</text></g>
+</svg>
+        </div>
+        <figcaption>Click a lane's name for that part, or a step for what happens in it. A dot marks a hop through a lane, such as the web API passing each event on to the browser.</figcaption>
+      </figure>
+      <figure>
+        <div class="scroll">
+<svg class="dg" viewBox="0 0 1000 280" role="group" aria-label="Stop across server copies: the stop flag is set in Firestore by any copy, and the copy running the answer sees it and interrupts the SDK">
+<defs><marker id="m4" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path class="mk" d="M0,0L10,5L0,10z"/></marker></defs>
+<line class="lane" x1="80" y1="52" x2="80" y2="270"/><line class="lane" x1="280" y1="52" x2="280" y2="270"/><line class="lane" x1="480" y1="52" x2="480" y2="270"/><line class="lane" x1="680" y1="52" x2="680" y2="270"/><line class="lane" x1="880" y1="52" x2="880" y2="270"/>
+<g class="nd p" data-id="visitor" tabindex="0" role="button" aria-label="Browser"><rect class="b" x="5" y="12" width="150" height="40" rx="9"/><text class="t" x="80" y="37" text-anchor="middle">Browser</text></g>
+<g class="nd eng" data-id="webapi" tabindex="0" role="button" aria-label="Any server copy"><rect class="b" x="205" y="12" width="150" height="40" rx="9"/><text class="t" x="280" y="37" text-anchor="middle">Any server copy</text></g>
+<g class="nd data" data-id="firestore" tabindex="0" role="button" aria-label="Firestore"><rect class="b" x="405" y="12" width="150" height="40" rx="9"/><text class="t" x="480" y="37" text-anchor="middle">Firestore</text></g>
+<g class="nd eng" data-id="webapi" tabindex="0" role="button" aria-label="The copy running the answer"><rect class="b" x="605" y="12" width="150" height="40" rx="9"/><text class="t" x="680" y="37" text-anchor="middle">Copy running it</text></g>
+<g class="nd eng" data-id="runner" tabindex="0" role="button" aria-label="Agent SDK"><rect class="b" x="805" y="12" width="150" height="40" rx="9"/><text class="t" x="880" y="37" text-anchor="middle">Agent SDK</text></g>
+<g class="st" data-id="stop" tabindex="0" role="button" aria-label="Stop, step by step"><rect class="hit" x="60" y="70" width="840" height="190"/>
+<path class="w" d="M80,92H280" marker-end="url(#m4)"/><text class="wl" x="180" y="85" text-anchor="middle">Stop click</text>
+<path class="w" d="M280,128H480" marker-end="url(#m4)"/><text class="wl" x="380" y="121" text-anchor="middle">stop_requested</text>
+<path class="w d" d="M680,164H480" marker-end="url(#m4)"/><text class="wl" x="580" y="157" text-anchor="middle">checks about every second</text>
+<path class="w" d="M680,200H880" marker-end="url(#m4)"/><text class="wl" x="780" y="193" text-anchor="middle">interrupt</text>
+<path class="w" d="M680,240H80" marker-end="url(#m4)"/><text class="wl" x="380" y="233" text-anchor="middle">stopped, partial answer kept</text></g>
+</svg>
+        </div>
+        <figcaption>Stop works across server copies: the request can land on any copy, so the flag lives in Firestore, where the copy running the answer sees it.</figcaption>
+      </figure>
+    </div>
+    <aside class="panel" id="p-l3" aria-live="polite"><h2>4. Load the chat</h2><p class="hint">Click any step or lane to see its details here.</p></aside>
+  </div>
+</section>
+</main>
+<footer>Release 1 plan. Prices and free-tier limits as checked in December 2026; the requirements page in the repo lists every source. Figures marked "estimate" are not yet measured.</footer>
+<script>
+{
+const D = {
+  visitor: {t: "Visitor", r: [
+    ["What it does", "Anyone with the link asks business questions in plain English and follows each step live."],
+    ["Technology", "Any modern browser. No login in Release 1: a random ID kept in the browser counts the daily limit."],
+    ["Cost", "Free. Each visitor gets 15 questions a day; the whole site gets 200 (starting values)."],
+    ["Why this choice", "A public demo should open in one click. Google sign-in comes in Release 2."]]},
+  aiapp: {t: "Another AI app", r: [
+    ["What it does", "Claude, ChatGPT, VS Code or any other MCP client uses our agent, or our data tools, as tools of its own."],
+    ["Technology", "MCP (Model Context Protocol) over Streamable HTTP at /mcp, current spec 2026-07-28; older clients are answered too."],
+    ["Cost", "The same as a web question when it calls ask_analyst. The data tools use no model tokens."],
+    ["Why this choice", "MCP is the standard way AI apps call outside tools, so one backend serves both people and other agents."]]},
+  chatapp: {t: "Chat app", r: [
+    ["What it does", "A chat page like ChatGPT or Claude: past chats, example questions, a thinking line, the plan checklist, each step live, the answer with a table and a chart, and a Stop button."],
+    ["Technology", "React and TypeScript with assistant-ui, connected over AG-UI. Static files on a Render static site, or GitHub Pages, at a subdomain such as agent.anandkrishna.in."],
+    ["Cost", "$0. Static files have no server to sleep."],
+    ["Why this choice", "Ready-made chat parts with a standard AG-UI connector. A separate app keeps the whole system in one repo and one pipeline."]]},
+  backend: {t: "Backend", r: [
+    ["What it does", "Takes each question, checks limits, runs the agent and streams every step to the screen. It also serves the MCP endpoint for other AI apps."],
+    ["Technology", "Python and FastAPI in one container on Google Cloud Run, us-central1 (Iowa). The Claude Agent SDK runs inside it. At most 2 server copies, 2 answers at a time each, 2 GiB of memory per copy (starting values)."],
+    ["Cost", "$0 expected at demo traffic. Free each month: 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests. Only if the 200-question daily cap is hit every day: about $3 a month (estimate)."],
+    ["Why this choice", "It scales to zero when idle and wakes in seconds. Render's free tier sleeps after 15 idle minutes and takes about a minute to wake."]]},
+  claude: {t: "Claude API", r: [
+    ["What it does", "Thinks, chooses tools, reads their short results and writes the answer. In CI it also scores the eval answers, for the record."],
+    ["Technology", "Claude Haiku 5.5 (claude-haiku-5-5), adaptive thinking with a short summary shown on screen, effort medium to start."],
+    ["Cost", "$0.10 per million input tokens and $0.50 per million output tokens on prompts up to 100,000 tokens; 5 times more above that. About $0.004-0.007 a question (estimate). Prepaid $5 credit with auto-reload off, so spend cannot pass the balance."],
+    ["Why this choice", "The cheapest current Claude model with tool use and thinking. Sonnet 5.5 is the fallback for hard questions (a settings change)."]]},
+  firestore: {t: "Firestore", r: [
+    ["What it does", "Small app records: each visitor's daily count, the chat list with each chat's SDK session ID, the chat lock and stop flag, saved query results, and the site's daily usage."],
+    ["Technology", "Google Firestore, us-central1. Records: users, chats, query_results, daily_usage. Old records expire on their own."],
+    ["Cost", "$0. Free each day: 50,000 reads, 20,000 writes and 20,000 deletes; 1 GiB stored."],
+    ["Why this choice", "Your choice for app state. Every server copy sees the same records, so any copy can serve any request."]]},
+  neon: {t: "Postgres on Neon", r: [
+    ["What it does", "Chat transcripts: every question, model message, tool call and tool result. The SDK saves them as the answer runs and reads them back to resume a chat."],
+    ["Technology", "Postgres on Neon's free plan in AWS Ohio, the nearest region to Iowa. One table, one row per transcript entry: project_key, session_id, subpath, seq, entry (JSON), mtime."],
+    ["Cost", "$0. Free plan: 1 GB of storage and 100 compute-hours a month, no credit card. It sleeps after 5 idle minutes and wakes within a few hundred milliseconds."],
+    ["Why this choice", "Anthropic publishes sample adapters for Postgres, Redis and S3, none for Firestore. Neon never pauses free projects for inactivity, and hitting a limit never deletes data."]]},
+  bigquery: {t: "BigQuery", r: [
+    ["What it does", "The demo warehouse: 23 connected tables of a fictional AdTech company, covering advertisers and campaigns, publishers and ad space, delivery (bids, ads shown, clicks and sales), money, and reference tables such as a calendar."],
+    ["Technology", "BigQuery, us-central1. Every query gets a free dry run (a size estimate) before it runs."],
+    ["Cost", "$0. Free: 10 GiB stored and 1 TiB of queries a month."],
+    ["Why this choice", "The dry run makes the cost limits real: a query above the byte cap is refused before it runs."]]},
+  github: {t: "GitHub Actions", r: [
+    ["What it does", "Runs the tests and the banned-word check on every push. When the agent changes, and once a week, it runs the evals: about 25 test questions. Hard checks in code on the tools used, the actions taken and the tables used decide pass or fail; an LLM judge scores each answer for the record only. It deploys the backend to Cloud Run when a change merges."],
+    ["Technology", "GitHub Actions, reaching Google through Workload Identity Federation, so no Google key is stored in GitHub. The evals use their own Claude API key, kept as a GitHub repository secret."],
+    ["Cost", "$0 for a public repo. Each eval run uses about $0.15-0.25 of Claude credit (estimate)."],
+    ["Why this choice", "Every change is tested and deployed the same way, so a change that breaks the tests, or makes the agent worse, never reaches the live site."]]},
+  webapi: {t: "Web API", r: [
+    ["What it does", "The backend's front door. It starts an answer and streams its events, stops an answer, lists and loads chats, and answers the wake-up ping. It checks the daily limits, that the chat belongs to the visitor, and the chat lock."],
+    ["Technology", "FastAPI. A small module of our own turns SDK messages into AG-UI events (run started, reasoning, step, tool call, text, run finished), sent over SSE."],
+    ["Cost", "Part of the Cloud Run service."],
+    ["Why this choice", "SSE is a plain one-way stream from server to browser. AG-UI's own Claude SDK adapter keeps sessions on the server's disk, so we map the events ourselves."]]},
+  runner: {t: "Agent runner", r: [
+    ["What it does", "Starts the Claude Agent SDK for each answer. A follow-up passes the chat's session ID so the SDK resumes it. The Stop button reaches it as the SDK's interrupt."],
+    ["Technology", "Claude Agent SDK for Python, which runs Claude Code's engine as a separate program for each answer. Settings: Haiku 5.5; of the SDK's built-in tools, only TodoWrite and AskUserQuestion; dontAsk permissions allowing TodoWrite and our 2 tools, with AskUserQuestion paused by our hook; no settings or memory files; our own system prompt; tool search off; the chat's ID as the session ID; summarizing at 80% of a 100,000-token window; 12 model steps and $0.05 per answer."],
+    ["Cost", "A free library. About 1 GiB of memory per running answer (Anthropic's hosting guide), so a server copy gets 2 GiB for 2 answers at a time."],
+    ["Why this choice", "Sessions, resume, compaction, prompt caching, caps and interrupt come built in, so we write the tools and settings, not the loop."]]},
+  adapter: {t: "Session-store adapter", r: [
+    ["What it does", "The SDK calls it to save each batch of transcript entries (append) and to read a whole chat back (load)."],
+    ["Technology", "Anthropic's Postgres sample (about 230 lines, using asyncpg), plus two additions: skip an entry that is already saved, and a daily clean-up of chats unused for 30 days."],
+    ["Cost", "Nothing beyond the database."],
+    ["Why this choice", "Anthropic's own reference design, checked by Anthropic's conformance test suite against a real Postgres in CI on every change."]]},
+  tools: {t: "Tools (4)", r: [
+    ["What it does", "Two come with the SDK: TodoWrite keeps the plan checklist the visitor sees, and AskUserQuestion asks a clarifying question with clickable choices. Two are our own: describe_tables gives table details, and run_sql checks, size-estimates and runs SQL, and can draw the result as a bar, line or pie chart."],
+    ["Technology", "Our 2 tools are an in-process MCP server inside our backend; read-only tools are marked so independent queries run in parallel. A hook of ours pauses AskUserQuestion: the answer stops at the question, and the visitor's click resumes the same session with the choice."],
+    ["Cost", "BigQuery stays in its free tier: a byte cap per query, a daily cap, and at most 6 queries per answer."],
+    ["Why this choice", "The built-in tools cover jobs any agent has; our own tools cover the jobs only this project has. The model gets a short summary of each result; the full rows and charts go straight to the screen and to Firestore, so prompts stay small and a reopened chat can redraw them."]]},
+  mcp: {t: "MCP endpoint", r: [
+    ["What it does", "Lets other AI apps call four tools: ask_analyst (the whole agent; a chat ID resumes the same session), list_tables, describe_tables and run_sql."],
+    ["Technology", "The official MCP Python SDK v2 at /mcp, Streamable HTTP, spec 2026-07-28; it answers older clients too."],
+    ["Cost", "Part of the Cloud Run service, under the same daily limits."],
+    ["Why this choice", "Our tool functions serve both the web agent and outside apps, with the same safety checks."]]},
+  secrets: {t: "Secret Manager", r: [
+    ["What it does", "Holds the Claude API key and the database password. The server reads them when it starts."],
+    ["Technology", "Google Secret Manager. The API key reaches the SDK as an environment variable."],
+    ["Cost", "$0 within the free tier."],
+    ["Why this choice", "Keys never sit in code. Anthropic requires an API key, not a claude.ai login, for products built on the SDK."]]},
+  logging: {t: "Cloud Logging", r: [
+    ["What it does", "Telemetry. One structured log line per step (tool, time taken, rows, bytes) and one per answer (model steps, tokens, cost, time, status, any failed transcript save), plus the chat page's usage events: chat started, question sent, clarifying choice clicked, Stop clicked, errors. No question or answer text."],
+    ["Technology", "Google Cloud Logging, kept 30 days. SQL over the logs with Log Analytics, a small Cloud Monitoring dashboard, and alerts on errors and daily cost. Every line of one answer shares its answer ID, so its steps read as a timeline."],
+    ["Cost", "$0: 50 GiB of logs a month are free, and SQL queries from the Log Analytics page have no charge."],
+    ["Why this choice", "Usage, cost and failures are visible from day one. The full record of every session and turn is the transcript in Postgres. OpenTelemetry tracing comes in Release 2."]]},
+  s1: {t: "1. Question in", r: [
+    ["What happens", "The browser sends the question with the visitor's ID and, for a follow-up, the chat's ID. The page shows a thinking line at once."],
+    ["Where", "Chat app to the web API, over one request that stays open as an SSE stream."],
+    ["Saved", "Nothing yet."],
+    ["If it goes wrong", "If the server is asleep, the request wakes it. The page pings the backend when it opens, so it is usually awake already."]]},
+  s2: {t: "2. Limits and lock", r: [
+    ["What happens", "The web API checks the visitor's 15-a-day limit and the site's 200-a-day limit, checks that the chat belongs to this visitor, and locks the chat so only one answer runs at a time. A new chat gets its ID here, before the agent starts, and the page receives it in the first event of the stream, so it can show it at once."],
+    ["Where", "Firestore: users/{userId}, daily_usage/{date} and chats/{chatId}."],
+    ["Saved", "questions_today, and the lock (lock_expires_at). For a new chat, its record, with its ID."],
+    ["If it goes wrong", "Over a limit, the visitor gets a clear message and no model call is made. A lock left by a crashed server expires on its own."]]},
+  s3: {t: "3. Start the SDK", r: [
+    ["What happens", "The agent runner starts the Claude Agent SDK with the engine settings. A new chat passes its own ID as the session ID (session_id), so the chat and its session share one ID. A follow-up passes that ID as resume."],
+    ["Where", "Agent runner, inside the backend. The SDK starts Claude Code's engine as a separate program for this answer."],
+    ["Saved", "Nothing new: chats/{chatId}.sdk_session_id was written when the chat was created, and equals the chat ID."],
+    ["If it goes wrong", "If the engine cannot start, the answer ends with an error and the lock is released."]]},
+  s4: {t: "4. Load the chat", r: [
+    ["What happens", "Before the engine starts, the SDK asks the session-store adapter for the chat's whole transcript, and the engine resumes from it, so the model sees the chat so far. In a long chat, the model sees a summary in place of the older turns."],
+    ["Where", "Session-store adapter (load), reading Postgres on Neon: one row per entry, in order."],
+    ["Saved", "A temporary local copy, in a folder on the server copy running the answer, deleted when the answer ends."],
+    ["If it goes wrong", "Neon sleeps after 5 idle minutes and wakes within a few hundred milliseconds. If the transcript cannot be read, we end the answer with an error rather than answer without the chat's context."]]},
+  loop: {t: "The agent loop", r: [
+    ["What happens", "Steps 5 to 8 repeat: the model thinks, calls a tool, reads the short result and decides the next step, until it writes the answer. If it calls AskUserQuestion, the answer pauses at the question: the page shows the choices, and the visitor's click resumes the same session with the choice."],
+    ["Limits", "At most 12 model steps (calls to the model; the SDK calls them turns), 6 queries and $0.05 per answer: starting values, tuned with the evals. The budget is the SDK's own estimate and can overshoot slightly, so it has headroom."],
+    ["Where", "Inside the Claude Agent SDK. We supply the tools and the settings."],
+    ["Why this choice", "A loop that Anthropic builds and tests keeps our own code small."]]},
+  s5: {t: "5. Model request", r: [
+    ["What happens", "The SDK sends one request: our fixed prompt and tool list, the chat so far, then the question. The model thinks, with a short summary streaming to the screen, and either calls a tool or writes the answer."],
+    ["Where", "Agent SDK to the Claude API (Haiku 5.5)."],
+    ["Saved", "The model's message joins the transcript (step 7)."],
+    ["Cost", "The fixed part is cached: $0.01 per million tokens on a cache hit. The SDK summarizes older turns at about 80,000 tokens, so requests stay below 100,000 tokens, where Haiku's price rises 5 times."]]},
+  s6: {t: "6. Run a tool", r: [
+    ["What happens", "Our tool runs inside the server. run_sql checks the SQL (read-only, known tables only), estimates its size for free, refuses it above the byte cap, runs it and returns a short summary to the model."],
+    ["Where", "Tools to BigQuery. Independent read-only calls run in parallel."],
+    ["Saved", "The first 200 rows go to Firestore query_results; the same SQL within 24 hours reuses them."],
+    ["If it goes wrong", "A refused or failed query comes back to the model as an error it can act on, for example by narrowing the query. At most 6 queries per answer."]]},
+  s7: {t: "7. Save as it goes", r: [
+    ["What happens", "After each batch of transcript entries is written locally, the SDK hands the same batch to the adapter, which inserts one row per entry and skips any entry already saved."],
+    ["Where", "Session-store adapter (append), writing to Postgres on Neon."],
+    ["Saved", "Every transcript entry: the question, model messages with their thinking and tool calls, tool results and summaries."],
+    ["If it goes wrong", "A failed save is retried up to 3 times; then the SDK drops that batch and reports mirror_error. We mark the chat and log it, because the store holds the only lasting copy."]]},
+  s8: {t: "8. Each step, live", r: [
+    ["What happens", "Each SDK message becomes AG-UI events: reasoning, step started and finished, tool call, text. The page draws the plan checklist (from TodoWrite calls) and each step: tables looked up, each query (SQL viewable), rows returned and time taken."],
+    ["Where", "Agent runner to the web API to the browser, over the open SSE stream."],
+    ["Saved", "Nothing extra: the transcript already holds every step."],
+    ["If it goes wrong", "If the page closes, the server sees the stream close and stops the answer. Answers that survive a page refresh come in Release 2."]]},
+  s9: {t: "9. The answer", r: [
+    ["What happens", "The answer text streams in, with a table and a chart from the tool results already sent, plus suggested follow-up questions. Every number in it must come from a query result."],
+    ["Where", "Claude API to the Agent SDK to the web API to the browser."],
+    ["Saved", "The answer is part of the transcript in Postgres."],
+    ["Limits", "Per answer: 12 model steps, 6 queries and $0.05."]]},
+  s10: {t: "10. Save and unlock", r: [
+    ["What happens", "The SDK's final result message gives the cost, tokens, model steps and status. The web API saves them, writes the answer's summary log line and releases the lock."],
+    ["Where", "Web API to Firestore and Cloud Logging."],
+    ["Saved", "chats/{chatId}: turn_count, total_cost_usd, last_status. daily_usage/{date}: questions, cost_usd. One summary log line."],
+    ["Afterwards", "The temporary local copy of the transcript is deleted; the transcript in Postgres is the only lasting copy."]]},
+  stop: {t: "Stop", r: [
+    ["What happens", "The Stop click reaches any server copy, which sets stop_requested on the chat record. The copy running the answer checks that flag about once a second (estimate) and calls the SDK's interrupt. The partial answer stays, marked stopped."],
+    ["Where", "Browser, any server copy, Firestore, the copy running the answer, and the Agent SDK."],
+    ["Saved", "chats/{chatId}: stop_requested, and last_status set to stopped."],
+    ["Why this choice", "Server copies share nothing in memory, so the flag lives in Firestore, where every copy can see it."]]}
+};
+const IDS = {
+  l1: ["visitor", "chatapp", "aiapp", "backend", "github", "claude", "firestore", "neon", "bigquery"],
+  l2: ["chatapp", "aiapp", "webapi", "runner", "adapter", "tools", "mcp", "firestore", "claude", "neon", "bigquery", "secrets", "logging"],
+  l3: ["s1", "s2", "s3", "s4", "loop", "s5", "s6", "s7", "s8", "s9", "s10", "stop"]
+};
+const START = {l1: "backend", l2: "runner", l3: "s4"};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"})[c]);
+const below = matchMedia("(max-width: 1359px)");
+const quiet = matchMedia("(prefers-reduced-motion: reduce)");
+const tabs = [...document.querySelectorAll(".tab")];
+const btns = [...document.querySelectorAll("nav button")];
+
+function pick(tab, id, byUser) {
+  const d = D[id];
+  if (!d) return;
+  const p = document.getElementById("p-" + tab);
+  p.innerHTML = "<h2>" + esc(d.t) + "</h2><dl>" + d.r.map(([k, v]) => "<dt>" + esc(k) + "</dt><dd>" + esc(v) + "</dd>").join("") + "</dl>";
+  document.querySelectorAll('[data-tab="' + tab + '"] [data-id]').forEach(n => {
+    const on = n.dataset.id === id;
+    n.classList.toggle("sel", on);
+    n.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  if (byUser && below.matches) p.scrollIntoView({block: "nearest", behavior: quiet.matches ? "auto" : "smooth"});
+}
+
+function show(t) {
+  if (!START[t]) t = "l1";
+  tabs.forEach(s => { s.hidden = s.dataset.tab !== t; });
+  btns.forEach(b => {
+    const on = b.dataset.t === t;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+}
+
+btns.forEach(b => b.addEventListener("click", () => {
+  show(b.dataset.t);
+  try { history.replaceState(null, "", "#" + b.dataset.t); } catch (err) { /* the hash is a convenience only */ }
+}));
+
+tabs.forEach(s => {
+  const k = s.dataset.tab;
+  s.addEventListener("click", e => {
+    const n = e.target.closest("[data-id]");
+    if (n) pick(k, n.dataset.id, true);
+  });
+  s.addEventListener("keydown", e => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    const n = e.target.closest("[data-id]");
+    if (!n) return;
+    e.preventDefault();
+    pick(k, n.dataset.id, true);
+  });
+  pick(k, START[k], false);
+});
+
+addEventListener("hashchange", () => show(location.hash.slice(1)));
+addEventListener("claude:export", e => {
+  for (const [tab, ids] of Object.entries(IDS)) {
+    e.detail?.setRows?.("#p-" + tab, ids.map(id => Object.assign({Part: D[id].t}, Object.fromEntries(D[id].r))));
+  }
+});
+show(location.hash.slice(1) || "l1");
+}
+</script>
+</body>
+</html>
